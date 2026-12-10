@@ -176,6 +176,8 @@ interface BrandProfile {
   city: string;
   industryCategory: string;
   gstNumber?: string;
+  openToCreatorOutreach: boolean; // D03 mutual opt-in; default false
+  deletedAt?: Date;               // set by account deletion (Section 11)
 }
 
 // apps/api/src/models/CreatorProfile.ts
@@ -197,6 +199,7 @@ interface CreatorProfile {
   phone?: string;
   email?: string;
   payoutDetails?: { bankAccount: string; ifsc: string };
+  deletedAt?: Date;               // account deleted: gated fields $unset, socialAccounts emptied
 }
 
 // apps/api/src/models/Proposal.ts
@@ -452,8 +455,21 @@ creefi/
 
 Only three paths may create a `granted` ContactReveal, and no others: `/proposals/:id/share-contact`, `/contact-requests/:id/share-contact`, and the auto-share branch inside `/proposals/:id/accept` when `autoShareContact === true`. Every one of them is creator-authenticated. No brand-role or admin-role route may ever create one.
 
+**Any signed-in role (requireAuth):**
+- `GET /api/threads` — the caller's unlocked threads (both thread types), last message only. No contact fields.
+- `POST /api/account/password`, `GET /api/account/export` (own data only), `DELETE /api/account`
+  (body `{ confirm: 'DELETE', password }`; admins get 403). Deletion returns locked credits, purges gated
+  fields and KYC files, revokes reveals and closes open requests (Section 11).
+
+**Creator — added 2026-12-11:**
+- `GET /api/contact-requests/mine` — the creator's own outward requests.
+- `GET /api/verification`, `POST /api/verification/documents` (raw body, PDF/JPEG/PNG by magic bytes,
+  ≤5 MB, stored in GridFS bucket `kycDocs`), `DELETE /api/verification/documents/:key`.
+- `GET /api/social-accounts/authorize-url` — provider URL + state; the redirect origin must be in CORS_ORIGINS.
+
 **Admin (requireAuth + requireRole('admin')):**
 - `GET /api/admin/verification-queue`, `POST /api/admin/verification/:id/approve|reject`
+- `GET /api/admin/verification/:id/documents[/:key]` — KYC files; every view writes an AuditLog entry.
 - `GET /api/admin/credit-ledger` — every transaction, traceable to a proposal
 - `PATCH /api/admin/boost-config`
 - `PATCH /api/admin/pricing` — credit price, subscription plan definitions

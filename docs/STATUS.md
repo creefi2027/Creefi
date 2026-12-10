@@ -2,13 +2,17 @@
 
 Read this first in every session, then `docs/PHASE0_REPORT.md`. Never mark untested work complete.
 
-## Current position (2026-12-10)
-- **Governing rules:** repo-root `CLAUDE.md` (V1) is binding. V2 kit installed under `docs/` as **proposed**;
-  V2 kit `CLAUDE.md` parked at `docs/kit/CLAUDE.V2-PROPOSED.md`. Nothing from V2 is adopted yet.
-- **Codebase:** working V1 build (Mongo, charge-on-send, auto-share, escrow). See PHASE0_REPORT §1.
-- **Phase 0 (A00):** report, conflict register and ADR-0001/0002 drafted. **Blocked on founder decisions Q1–Q6**
-  (PHASE0_REPORT §5).
-- **Version control:** none at monorepo root (Q5). `apps/web/.git` is a stray scaffold repo.
+## Current position (2026-12-11)
+- **Governing rules:** repo-root `CLAUDE.md`, amended by the founder decisions of 2026-12-11 (Section 12,
+  `docs/DECISIONS.md`, ADR-0001…0006). Protected credits are the live rule: locked on send, charged on accept,
+  a counteroffer keeps the credit locked (ADR-0006). Auto-share and escrow are off at launch (Q4).
+- **Version control:** git at the monorepo root → `github.com/GrindX-Technologies/creefi` (Q5).
+  Working branch `feat/founder-decisions-portal-completion`.
+- **Prices:** live owner-edited catalogue (`PricingConfig`, admin Pricing tab, public `GET /api/pricing`) — Q6.
+- **Portals:** brand, creator and admin portals are feature-complete for launch scope; see the 2026-12-11 log
+  and `docs/BACKLOG.md` C05–C09 for what is still open.
+- **Next task:** C06 (register the Instagram and Google OAuth apps — needs founder accounts), then C05
+  featured placement. Remaining founder clarifications (D01/D05/legal) are pending.
 
 ## Verified baseline (2026-12-10, Node 22.19.0)
 | Check | Command | Result |
@@ -228,3 +232,26 @@ The founder asked for each inner page's hero art to fit that page's content, ins
 - Motion: CSS in the v8 block of `globals.css`, behind `prefers-reduced-motion: no-preference`. SMIL motion sits in `.ha-smil` with a `.ha-still` static twin.
 - The art is shown from the `lg` breakpoint up, as before.
 - Verified: tsc and build pass; all 8 public routes return 200; smoke test 33/33; screenshots of all 7 heroes checked at 1440.
+
+## Session log — 2026-12-11 (founder decisions applied, portal completion)
+- Branch: `feat/founder-decisions-portal-completion`. Commits `7021ef9` … `5d13d64`.
+- **Decisions recorded** (`7021ef9`): Q1–Q6, B10, C03 → `docs/DECISIONS.md`, ADR-0004/0005/0006, CLAUDE.md §12.
+- **Next.js 16 / React 19** (`cd2bfef`): async request APIs, `proxy.ts`, `useActionState`, react-hooks v7 rules.
+- **ADR-0006 counteroffer** (`5b70032`): `countered` status; the credit stays reserved; brand accepts (consumes,
+  chat unlocks) or declines (releases) via `/api/proposals/:id/counter/accept|decline`; counter deadline on DB time.
+- **Flake C04 fixed** (`73bd193`).
+- **Live pricing** (`91b9461`): seed catalogue (4 packs, 3 plans, escrow fee); every page reads the live
+  catalogue; the admin editor supports any number of packs and a "popular" flag (fixed a bug that dropped
+  packs outside starter/growth/scale).
+- **API portal completion** (`3d15805`): brand profile + outreach opt-in (D03), brand directory for creators,
+  creator's own contact requests, brand declines a request, thread lists, KYC documents in GridFS (magic-byte
+  type check, 5 MB cap, audited admin view), OAuth authorize URLs with state, change password, data export,
+  account deletion (credits returned, gated fields purged, reveals revoked, KYC erased).
+- **Web portal completion** (`5d13d64`): brand Settings / Creator requests / Messages; creator Brands / Messages /
+  Settings (connected accounts, Pro badge + KYC, account); admin KYC viewer; account export and deletion on
+  every role.
+- **Tests:** API `npx vitest run` → 330/330 passed; web `tsc --noEmit` and `eslint .` clean; `next build` exit 0;
+  `node scripts/dev/smoke.mjs` → 36/36 against the running stack. Logged-in screenshots of the six new pages
+  checked at 1440.
+- **Untested paths:** real Instagram/YouTube OAuth exchange (needs live apps, C06); KYC upload through a real
+  browser file picker (covered by API tests and server action only).
