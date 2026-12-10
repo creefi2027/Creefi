@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState, useState } from "react";
+import { useFormStatus } from "react-dom";
 import { AlertCircleIcon, CheckCircle2Icon, InfoIcon, LockIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -32,7 +32,7 @@ export interface CreatorProfileFormProps {
 }
 
 export function CreatorProfileForm(props: CreatorProfileFormProps) {
-  const [state, formAction] = useFormState(saveCreatorProfileAction, initial);
+  const [state, formAction] = useActionState(saveCreatorProfileAction, initial);
   const [categories, setCategories] = useState<string[]>(props.categories);
   const [autoShare, setAutoShare] = useState(props.autoShareContact);
 

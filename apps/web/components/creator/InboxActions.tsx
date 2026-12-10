@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState, useState } from "react";
+import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import {
   AlertCircleIcon,
@@ -45,9 +45,9 @@ export function RespondActions({
   autoShare: boolean;
   expiresAt?: string;
 }) {
-  const [acceptState, accept] = useFormState(acceptProposalAction, initial);
-  const [declineState, decline] = useFormState(declineProposalAction, initial);
-  const [counterState, counter] = useFormState(counterofferAction, initial);
+  const [acceptState, accept] = useActionState(acceptProposalAction, initial);
+  const [declineState, decline] = useActionState(declineProposalAction, initial);
+  const [counterState, counter] = useActionState(counterofferAction, initial);
   const [countering, setCountering] = useState(false);
   const [compensation, setCompensation] = useState<"cash" | "barter" | "hybrid">("cash");
   const state =
@@ -197,8 +197,8 @@ export function ShareActions({
   sharedFields: string[];
   revealId?: string;
 }) {
-  const [shareState, share] = useFormState(shareContactAction, initial);
-  const [revokeState, revoke] = useFormState(revokeRevealAction, initial);
+  const [shareState, share] = useActionState(shareContactAction, initial);
+  const [revokeState, revoke] = useActionState(revokeRevealAction, initial);
   const [open, setOpen] = useState(false);
   const state = shareState.error || shareState.ok ? shareState : revokeState;
 

@@ -20,5 +20,14 @@
     "stop:db": "bash scripts/dev/stop-db.sh",
     "smoke": "node scripts/dev/smoke.mjs",
     "build:shared": "npm run build --workspace @creefi/shared-types"
+  },
+  "overrides": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0"
+  },
+  "engines": {
+    "node": ">=20.9"
   }
 }

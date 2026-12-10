@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState, useEffect, useRef } from "react";
+import { useFormStatus } from "react-dom";
 import { AlertCircleIcon, SendIcon } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,7 @@ export function ChatComposer({
   threadType: string;
   threadId: string;
 }) {
-  const [state, action] = useFormState(sendMessageAction, initial);
+  const [state, action] = useActionState(sendMessageAction, initial);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {

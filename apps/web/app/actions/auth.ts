@@ -47,7 +47,7 @@ export async function loginAction(_prev: AuthState, formData: FormData): Promise
     };
   }
 
-  setSession(body.token, body.user.role);
+  await setSession(body.token, body.user.role);
   // redirect() throws to unwind, so it must sit outside the try/catch above.
   redirect(HOME_FOR_ROLE[body.user.role]);
 }
@@ -87,11 +87,11 @@ export async function signupAction(_prev: AuthState, formData: FormData): Promis
     };
   }
 
-  setSession(body.token, body.user.role);
+  await setSession(body.token, body.user.role);
   redirect(HOME_FOR_ROLE[body.user.role]);
 }
 
 export async function logoutAction(): Promise<void> {
-  clearSession();
+  await clearSession();
   redirect("/");
 }

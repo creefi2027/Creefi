@@ -1,6 +1,7 @@
 "use client";
 
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { AlertCircleIcon, CheckIcon, XIcon } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -59,7 +60,7 @@ function Submit({
 /* ---------------------------------------------------------- verification ---- */
 
 export function VerificationDecision({ requestId }: { requestId: string }) {
-  const [state, action] = useFormState(decideVerificationAction, initial);
+  const [state, action] = useActionState(decideVerificationAction, initial);
 
   return (
     <div className="flex flex-col gap-3">
@@ -106,7 +107,7 @@ export function VerificationDecision({ requestId }: { requestId: string }) {
 /* --------------------------------------------------------------- disputes ---- */
 
 export function DisputeResolution({ dealId }: { dealId: string }) {
-  const [state, action] = useFormState(resolveDisputeAction, initial);
+  const [state, action] = useActionState(resolveDisputeAction, initial);
 
   return (
     <div className="flex flex-col gap-3">
@@ -154,7 +155,7 @@ export function BoostConfigForm({
   responseWeight: number;
   dealRateWeight: number;
 }) {
-  const [state, action] = useFormState(updateBoostConfigAction, initial);
+  const [state, action] = useActionState(updateBoostConfigAction, initial);
 
   return (
     <form action={action} className="flex flex-col gap-5">
@@ -228,7 +229,7 @@ export function PricingForm({
   escrowFeePaise: number;
   gstRatePercent: number;
 }) {
-  const [state, action] = useFormState(updatePricingAction, initial);
+  const [state, action] = useActionState(updatePricingAction, initial);
 
   return (
     <form action={action} className="flex flex-col gap-5">

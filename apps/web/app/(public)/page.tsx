@@ -20,11 +20,9 @@ import {
   MessagesSquareIcon,
   PlaneIcon,
   SearchIcon,
-  ShieldCheckIcon,
   ShirtIcon,
   SmartphoneIcon,
   SparklesIcon,
-  TrendingUpIcon,
   UserRoundCheckIcon,
   UsersRoundIcon,
   UtensilsIcon,
@@ -49,7 +47,6 @@ import { SectionHeading } from "@/components/brand/SectionHeading";
 import { ConnectBeams } from "@/components/magic/ConnectBeams";
 import { ContactIllo, NicheIllo, TierIllo } from "@/components/home/TermsIllos";
 import { Marquee } from "@/components/magic/Marquee";
-import { SpotlightCard } from "@/components/magic/SpotlightCard";
 import { CATEGORY_LABELS, TIER_RANGES, type Tier } from "@/lib/creatorsData";
 import { fetchCreators } from "@/lib/api";
 import { getFeatures } from "@/lib/features";

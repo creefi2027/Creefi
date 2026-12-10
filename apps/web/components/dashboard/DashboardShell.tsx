@@ -104,7 +104,7 @@ export async function DashboardShell({
   role?: PortalRole;
   children: React.ReactNode;
 }) {
-  const role: PortalRole = portalRole ?? getRole() ?? "brand";
+  const role: PortalRole = portalRole ?? (await getRole()) ?? "brand";
   const [me, attention] = await Promise.all([
     apiGet<Me>("/auth/me").catch(() => null),
     attentionFor(role),

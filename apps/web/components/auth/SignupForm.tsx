@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState, useState } from "react";
+import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import {
   AlertCircleIcon,
@@ -36,7 +36,7 @@ const ROLE_OPTIONS = [
 
 export function SignupForm() {
   const [role, setRole] = useState<Role>("creator");
-  const [state, formAction] = useFormState(signupAction, initial);
+  const [state, formAction] = useActionState(signupAction, initial);
   const fieldErrors = state.fieldErrors ?? {};
 
   /** aria wiring for an input whose server-side error may be rendered below it. */

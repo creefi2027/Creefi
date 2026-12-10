@@ -37,13 +37,14 @@ const at = (iso: string) =>
  * explanation rather than an error page.
  */
 export default async function ChatPage({
-  params,
+  params: paramsPromise,
 }: {
-  params: { threadType: string; threadId: string };
+  params: Promise<{ threadType: string; threadId: string }>;
 }) {
+  const params = await paramsPromise;
   if (!THREAD_TYPES.includes(params.threadType)) notFound();
 
-  const role = getRole();
+  const role = await getRole();
   const backHref = role === "brand" ? "/client/proposals" : "/creator/proposals";
 
   let thread: Thread | null = null;

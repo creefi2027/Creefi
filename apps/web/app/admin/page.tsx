@@ -115,7 +115,12 @@ const TABS = ["verification", "ledger", "disputes", "boost", "pricing", "audit"]
 /** Wallet movements that take credits away from a brand's available balance. */
 const OUTFLOW = new Set(["spend", "reserve", "consume"]);
 
-export default async function AdminPage({ searchParams }: { searchParams: { tab?: string } }) {
+export default async function AdminPage({
+  searchParams: searchParamsPromise,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const searchParams = await searchParamsPromise;
   const tab = TABS.find((t) => t === searchParams.tab) ?? "verification";
   // Each panel degrades on its own; one failing endpoint must not blank the console.
   const [queue, ledger, disputes, boost, pricing, audit, recon] = await Promise.all([

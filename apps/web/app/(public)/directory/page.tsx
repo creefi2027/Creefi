@@ -46,10 +46,11 @@ const FOCUS_RING =
  * cross into the client bundle as data.
  */
 export default async function DirectoryPage({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: SearchParams;
+  searchParams: Promise<SearchParams>;
 }) {
+  const searchParams = await searchParamsPromise;
   const page = Number.parseInt(one(searchParams.page) ?? "1", 10);
 
   const query: CreatorQuery = {

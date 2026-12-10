@@ -1,6 +1,7 @@
 "use client";
 
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import { AlertCircleIcon, ArrowRightIcon, LoaderCircleIcon } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -19,7 +20,7 @@ const LINK =
   "font-semibold text-[#004EB7] underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#005BD6]";
 
 export function LoginForm() {
-  const [state, formAction] = useFormState(loginAction, initial);
+  const [state, formAction] = useActionState(loginAction, initial);
   const fieldErrors = state.fieldErrors ?? {};
 
   return (

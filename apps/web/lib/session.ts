@@ -18,19 +18,19 @@ export type Role = "brand" | "creator" | "admin";
  * trip. It is a convenience for redirects only — the API re-checks the role on
  * every request (Rule 8), so tampering with it grants nothing.
  */
-export function getToken(): string | undefined {
-  return cookies().get(TOKEN_COOKIE)?.value;
+export async function getToken(): Promise<string | undefined> {
+  return (await cookies()).get(TOKEN_COOKIE)?.value;
 }
 
-export function getRole(): Role | undefined {
-  return cookies().get(ROLE_COOKIE)?.value as Role | undefined;
+export async function getRole(): Promise<Role | undefined> {
+  return (await cookies()).get(ROLE_COOKIE)?.value as Role | undefined;
 }
 
-export function isSignedIn(): boolean {
-  return Boolean(getToken());
+export async function isSignedIn(): Promise<boolean> {
+  return Boolean(await getToken());
 }
 
-export function setSession(token: string, role: Role): void {
+export async function setSession(token: string, role: Role): Promise<void> {
   const secure = process.env.NODE_ENV === "production";
   const options = {
     httpOnly: true,
@@ -40,13 +40,15 @@ export function setSession(token: string, role: Role): void {
     maxAge: 60 * 60 * 24 * 7, // matches the API's default 7d token
   };
 
-  cookies().set(TOKEN_COOKIE, token, options);
-  cookies().set(ROLE_COOKIE, role, options);
+  const jar = await cookies();
+  jar.set(TOKEN_COOKIE, token, options);
+  jar.set(ROLE_COOKIE, role, options);
 }
 
-export function clearSession(): void {
-  cookies().delete(TOKEN_COOKIE);
-  cookies().delete(ROLE_COOKIE);
+export async function clearSession(): Promise<void> {
+  const jar = await cookies();
+  jar.delete(TOKEN_COOKIE);
+  jar.delete(ROLE_COOKIE);
 }
 
 /** Where each role lands after signing in. */

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState, useState } from "react";
+import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import { AlertCircleIcon, CheckCircle2Icon, SendIcon, ShieldCheckIcon } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -50,7 +50,7 @@ export function ProposalModal({
   protectedCredits = false,
   responseWindowHours = 72,
 }: ProposalModalProps) {
-  const [state, formAction] = useFormState(sendProposalAction, initial);
+  const [state, formAction] = useActionState(sendProposalAction, initial);
   const [brief, setBrief] = useState("");
   const [touched, setTouched] = useState(false);
   // One key per draft: every resubmit of this form reuses it, so a double
@@ -61,13 +61,17 @@ export function ProposalModal({
   const invalid = touched && tooShort;
 
   // Clear the draft once a send lands so reopening does not resubmit it.
-  useEffect(() => {
+  // Adjusted during render (React's pattern for deriving from a new result),
+  // once per action result, so no effect re-runs or cascading renders.
+  const [handled, setHandled] = useState(state);
+  if (state !== handled) {
+    setHandled(state);
     if (state.ok) {
       setBrief("");
       setTouched(false);
       setIdempotencyKey(newKey());
     }
-  }, [state.ok]);
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

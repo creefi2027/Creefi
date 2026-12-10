@@ -39,10 +39,11 @@ const FILTERS = [
 const when = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { dateStyle: "medium" });
 
 export default async function CreatorProposalsPage({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: { status?: string };
+  searchParams: Promise<{ status?: string }>;
 }) {
+  const searchParams = await searchParamsPromise;
   // Allowlisted: the value goes into an API query string.
   const status = FILTERS.some((f) => f.value === searchParams.status) ? (searchParams.status ?? "") : "";
 

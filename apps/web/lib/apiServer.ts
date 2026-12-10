@@ -13,7 +13,7 @@ const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
  * per-user data, and a shared cache entry would be a cross-account leak.
  */
 async function authed<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = getToken();
+  const token = await getToken();
 
   const res = await fetch(`${BASE}/api${path}`, {
     ...init,

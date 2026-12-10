@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createRef, forwardRef, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
 import {
   LockKeyholeIcon,
@@ -71,14 +71,10 @@ export function ConnectBeams({
   const section = useRef<HTMLDivElement>(null);
   const container = useRef<HTMLDivElement>(null);
   const hub = useRef<HTMLDivElement>(null);
-  const b0 = useRef<HTMLDivElement>(null);
-  const b1 = useRef<HTMLDivElement>(null);
-  const b2 = useRef<HTMLDivElement>(null);
-  const c0 = useRef<HTMLDivElement>(null);
-  const c1 = useRef<HTMLDivElement>(null);
-  const c2 = useRef<HTMLDivElement>(null);
-  const brandRefs = [b0, b1, b2];
-  const creatorRefs = [c0, c1, c2];
+  // One stable ref per node, created once. Held in state (not an array of
+  // useRef calls) so the list is plain data the render can index into.
+  const [brandRefs] = useState(() => BRANDS.map(() => createRef<HTMLDivElement>()));
+  const [creatorRefs] = useState(() => CREATORS.map(() => createRef<HTMLDivElement>()));
 
   const reduce = useReducedMotion();
   const inView = useInView(section, { margin: "-20% 0px" });
@@ -261,8 +257,8 @@ export function ConnectBeams({
         {/* The return path: dashed and slow — contact only travels back on a grant. */}
         <AnimatedBeam
           containerRef={container}
-          fromRef={c2}
-          toRef={b2}
+          fromRef={creatorRefs[2]}
+          toRef={brandRefs[2]}
           curvature={-70}
           endYOffset={10}
           startYOffset={10}

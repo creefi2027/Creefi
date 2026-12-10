@@ -46,15 +46,24 @@ function Progress() {
     return () => document.removeEventListener("click", onClick, true);
   }, []);
 
+  // Only the URL changing finishes the bar: adjusted during render when the
+  // URL differs from the last one seen, then the fade-out is scheduled below.
+  const url = `${pathname}?${searchParams.toString()}`;
+  const [lastUrl, setLastUrl] = useState(url);
+  if (url !== lastUrl) {
+    setLastUrl(url);
+    if (state === "loading") {
+      setWidth(100);
+      setState("done");
+    }
+  }
+
   useEffect(() => {
-    if (state !== "loading") return;
+    if (state !== "done") return;
     clear();
-    setWidth(100);
-    setState("done");
-    timers.current.push(window.setTimeout(() => setState("idle"), 320));
-    // Only the URL changing should finish the bar.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname, searchParams]);
+    const t = window.setTimeout(() => setState("idle"), 320);
+    return () => window.clearTimeout(t);
+  }, [state]);
 
   useEffect(() => clear, []);
 

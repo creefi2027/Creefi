@@ -17,10 +17,10 @@ const BENEFITS = [
   { icon: BadgePercentIcon, text: "No commission on your deal" },
 ];
 
-export default function LoginPage() {
+export default async function LoginPage() {
   // Already signed in? Send them where they were going, not back to a form.
-  if (isSignedIn()) {
-    const role = getRole();
+  if (await isSignedIn()) {
+    const role = await getRole();
     redirect(role ? HOME_FOR_ROLE[role] : "/");
   }
 

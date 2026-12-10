@@ -1,6 +1,7 @@
 "use client";
 
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { AlertCircleIcon, Undo2Icon } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,7 @@ const initial: WithdrawState = {};
 
 /** Withdraw a pending request — the reserved credit returns. */
 export function WithdrawButton({ proposalId }: { proposalId: string }) {
-  const [state, action] = useFormState(withdrawProposalAction, initial);
+  const [state, action] = useActionState(withdrawProposalAction, initial);
   return (
     <form action={action} className="flex flex-col gap-2">
       <input type="hidden" name="proposalId" value={proposalId} />

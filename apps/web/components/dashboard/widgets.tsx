@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, animate, motion, useInView, useReducedMotion } from "framer-motion";
 import { InboxIcon } from "lucide-react";
 import { StatusBadge, PROPOSAL_LABELS, PROPOSAL_TONES } from "@/components/creefi/StatusBadge";
@@ -31,12 +31,7 @@ export function CountUp({
   const [shown, setShown] = useState(0);
 
   useEffect(() => {
-    if (value === null) return;
-    if (reduce) {
-      setShown(value);
-      return;
-    }
-    if (!inView) return;
+    if (value === null || reduce || !inView) return;
     const controls = animate(0, value, { duration: 1.1, ease: [0.22, 1, 0.36, 1], onUpdate: setShown });
     return () => controls.stop();
   }, [value, inView, reduce]);
@@ -48,7 +43,7 @@ export function CountUp({
   return (
     <span ref={ref} className="tabular-nums">
       <span aria-hidden>
-        {render(shown)}
+        {render(reduce ? value : shown)}
         {suffix}
       </span>
       <span className="sr-only">
@@ -240,17 +235,22 @@ function Digit({ d }: { d: number }) {
   );
 }
 
+function subscribeSecond(onTick: () => void) {
+  const t = window.setInterval(onTick, 1000);
+  return () => window.clearInterval(t);
+}
+/** Floored to the second so repeated reads within one tick are identical. */
+const readSecond = () => Math.floor(Date.now() / 1000) * 1000;
+const readNoClock = () => null;
+
 /**
  * Live countdown to the nearest response deadline, in rolling digits. Time is
  * read on the client only, so server and client HTML always match.
  */
 export function ResponseClock({ target }: { target: string | null }) {
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
-    setNow(Date.now());
-    const t = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(t);
-  }, []);
+  // A one-second external clock: null on the server and during hydration, so
+  // server and client HTML match; then the browser's time, tick by tick.
+  const now = useSyncExternalStore(subscribeSecond, readSecond, readNoClock);
 
   if (!target) {
     return <p className="font-number text-4xl font-semibold tracking-tight text-white/90 sm:text-5xl">--:--:--</p>;

@@ -8,7 +8,7 @@ const PORTALS: Array<{ prefix: string; role: string }> = [
 ];
 
 /**
- * Portal routing.
+ * Portal routing (Next 16 "proxy", formerly middleware).
  *
  * This is navigation, not security. Rule 8 puts the real boundary at the API:
  * every protected endpoint re-checks the role on every request, so a forged
@@ -16,7 +16,7 @@ const PORTALS: Array<{ prefix: string; role: string }> = [
  * this avoids is rendering a brand dashboard that would only fail once its
  * data calls came back 403.
  */
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const token = request.cookies.get(TOKEN_COOKIE)?.value;
   const role = request.cookies.get(ROLE_COOKIE)?.value;

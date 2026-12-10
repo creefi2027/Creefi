@@ -28,9 +28,9 @@ import { formatNumber } from "@/lib/utils";
 export async function generateMetadata({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }): Promise<Metadata> {
-  const creator = await fetchCreator(params.id);
+  const creator = await fetchCreator((await params).id);
   if (!creator) return { title: "Creator not found" };
 
   return {
@@ -46,8 +46,9 @@ export async function generateMetadata({
  * is always null on this route, for every caller, signed in or not. The page
  * cannot widen that: it has no reveal lookup of its own.
  */
-export default async function CreatorProfilePage({ params }: { params: { id: string } }) {
-  const [creator, flags] = await Promise.all([fetchCreator(params.id), getFeatures()]);
+export default async function CreatorProfilePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const [creator, flags] = await Promise.all([fetchCreator(id), getFeatures()]);
   if (!creator) notFound();
 
   const initials = creator.displayName
