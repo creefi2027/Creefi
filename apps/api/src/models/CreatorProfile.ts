@@ -35,6 +35,8 @@ export interface CreatorProfileDoc extends Document<Types.ObjectId> {
   phone?: string;
   email?: string;
   payoutDetails?: { bankAccount: string; ifsc: string };
+  /** Set when the account is deleted (DPDP): hidden everywhere, gated fields purged. */
+  deletedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -102,6 +104,7 @@ const CreatorProfileSchema = new Schema<CreatorProfileDoc>(
       ),
       select: false,
     },
+    deletedAt: { type: Date },
   },
   { timestamps: true },
 );

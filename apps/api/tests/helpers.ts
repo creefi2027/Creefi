@@ -13,7 +13,10 @@ export interface TestActor {
   auth: string;
 }
 
-export async function makeBrand(email = `brand-${Date.now()}-${Math.random().toString(36).slice(2)}@test.dev`): Promise<TestActor> {
+export async function makeBrand(
+  email = `brand-${Date.now()}-${Math.random().toString(36).slice(2)}@test.dev`,
+  opts: { openToCreatorOutreach?: boolean } = {},
+): Promise<TestActor> {
   const user = await User.create({
     role: 'brand',
     email,
@@ -24,6 +27,9 @@ export async function makeBrand(email = `brand-${Date.now()}-${Math.random().toS
     companyName: 'Test Brand',
     city: 'Kolkata',
     industryCategory: 'D2C',
+    // Most suites exercise the thread gate, which needs an opted-in brand
+    // (D03). The opt-out path has its own tests.
+    openToCreatorOutreach: opts.openToCreatorOutreach ?? true,
   });
   await CreditWallet.create({ brandId: profile._id, balance: 0 });
   const token = signToken({ sub: user.id, role: 'brand', email });

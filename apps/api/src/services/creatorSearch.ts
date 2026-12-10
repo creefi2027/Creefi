@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import type { CreatorSearchInput, PublicCreatorList } from '@creefi/shared-types';
 import { PUBLIC_CREATOR_FIELDS } from '../models/CreatorProfile';
 import { CreatorProfile } from '../models/CreatorProfile';
@@ -20,7 +21,8 @@ const SORTS: Record<string, SortSpec> = {
 const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export function buildCreatorFilter(input: CreatorSearchInput): Record<string, unknown> {
-  const filter: Record<string, unknown> = {};
+  // A deleted account is never listed (DPDP erasure).
+  const filter: Record<string, unknown> = { deletedAt: mongoose.trusted({ $exists: false }) };
 
   if (input.tier) filter.tier = input.tier;
   if (input.category) filter.categories = input.category;

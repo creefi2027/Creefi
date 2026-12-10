@@ -77,8 +77,8 @@ brandRouter.post(
       const { creatorId, briefText } = req.body as CreateProposalInput;
 
       // Confirm the target exists before touching the wallet.
-      const creator = await CreatorProfile.findById(creatorId).select('_id');
-      if (!creator) throw new NotFoundError('Creator not found');
+      const creator = await CreatorProfile.findById(creatorId).select('_id deletedAt');
+      if (!creator || creator.deletedAt) throw new NotFoundError('Creator not found');
 
       if (features().protectedCredits) {
         const key = idempotencyKeySchema.safeParse(req.header('Idempotency-Key'));

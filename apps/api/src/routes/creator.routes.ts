@@ -49,6 +49,7 @@ import {
 import { features } from '../config/features';
 import { counterofferView } from '../services/proposalQueries';
 import { applyForVerification } from '../services/trust';
+import { assertOwnKeys } from '../services/kycDocuments';
 import { ContactRequest } from '../models/ContactRequest';
 
 /** Guards are per route — see the note in brand.routes.ts for why not router.use(). */
@@ -414,13 +415,15 @@ creatorRouter.post(
   ...creatorOnly,
   validateBody(
     z.object({
-      // Storage keys for uploaded documents, never the documents themselves.
-      kycDocs: z.array(z.string().min(1).max(500)).min(1).max(6),
+      // Storage keys of the creator's own uploads (POST /verification/documents),
+      // never the documents themselves.
+      kycDocs: z.array(z.string().regex(/^kyc:[a-f0-9]{24}$/)).min(1).max(6),
     }),
   ),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { kycDocs } = req.body as { kycDocs: string[] };
+      await assertOwnKeys(req.user!.creatorProfileId!, kycDocs);
       const request = await applyForVerification(req.user!.creatorProfileId!, kycDocs);
       res.status(201).json({ id: request.id, status: request.status });
     } catch (err) {

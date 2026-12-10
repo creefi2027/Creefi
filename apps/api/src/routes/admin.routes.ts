@@ -18,6 +18,9 @@ import { listCreditLedger } from '../services/creditLedgerAdmin';
 import { reconcileCredits } from '../services/creditReconciliation';
 import { getPricingConfig } from '../services/payments/pricingConfig';
 import { PricingConfig } from '../models/PricingConfig';
+import { VerificationRequest } from '../models/VerificationRequest';
+import { openKycDocument } from '../services/kycDocuments';
+import { NotFoundError } from '../lib/errors';
 
 /**
  * Admin surface — CLAUDE.md Section 5.
@@ -43,6 +46,68 @@ adminRouter.get(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       res.json(await listVerificationQueue(req.query as unknown as PaginationInput));
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+/**
+ * KYC documents of one application. Listing returns names and sizes; opening a
+ * document streams it and writes an audit entry first — every human look at
+ * identity papers is on the record.
+ */
+adminRouter.get(
+  '/verification/:id/documents',
+  ...adminOnly,
+  validateParams(idParam),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const vr = await VerificationRequest.findById(req.params.id).select('+kycDocs');
+      if (!vr) throw new NotFoundError('Verification request not found');
+      const docs = await Promise.all(
+        vr.kycDocs.map(async (key) => {
+          try {
+            const f = await openKycDocument(key);
+            f.stream.destroy();
+            return { key, name: f.name, mime: f.mime, bytes: f.bytes };
+          } catch {
+            return { key, name: 'missing', mime: '', bytes: 0 };
+          }
+        }),
+      );
+      res.json({ documents: docs });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+adminRouter.get(
+  '/verification/:id/documents/:key',
+  ...adminOnly,
+  validateParams(z.object({ id: objectIdSchema, key: z.string().regex(/^kyc:[a-f0-9]{24}$/) })),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const key = req.params.key as string;
+      const vr = await VerificationRequest.findById(req.params.id).select('+kycDocs creatorId');
+      // The key must belong to THIS application, so a key from elsewhere
+      // cannot be read through an unrelated request id.
+      if (!vr || !vr.kycDocs.includes(key)) throw new NotFoundError('Document not found');
+      const file = await openKycDocument(key);
+      await writeAuditLog({
+        adminId: req.user!.id,
+        action: 'verification.document.view',
+        targetType: 'VerificationRequest',
+        targetId: vr.id,
+        metadata: { key, creatorId: vr.creatorId.toString() },
+      });
+      res.set('Content-Type', file.mime);
+      res.set('Content-Length', String(file.bytes));
+      res.set('Content-Disposition', `inline; filename="${file.name.replace(/"/g, '')}"`);
+      res.set('Cache-Control', 'no-store');
+      res.set('X-Content-Type-Options', 'nosniff');
+      file.stream.on('error', next).pipe(res);
     } catch (err) {
       next(err);
     }

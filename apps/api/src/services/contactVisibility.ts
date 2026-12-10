@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import {
   SOCIAL_PLATFORM_LABELS,
   type PublicCreator,
@@ -21,7 +22,10 @@ import { CreatorProfile, PUBLIC_CREATOR_FIELDS, type CreatorProfileDoc } from '.
 
 /** Loads a creator with the gated fields absent from the query itself. */
 export function findPublicCreator(creatorId: string) {
-  return CreatorProfile.findById(creatorId).select(PUBLIC_CREATOR_FIELDS);
+  return CreatorProfile.findOne({
+    _id: creatorId,
+    deletedAt: mongoose.trusted({ $exists: false }),
+  }).select(PUBLIC_CREATOR_FIELDS);
 }
 
 export function findPublicCreators(filter: Record<string, unknown>) {

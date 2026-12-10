@@ -31,7 +31,7 @@ export type InboxListInput = z.infer<typeof inboxListSchema>;
 
 /* ---------------------------------------------------------------- auth ---- */
 
-const passwordSchema = z
+export const passwordSchema = z
   .string()
   .min(10, 'password must be at least 10 characters')
   .max(200, 'password must be at most 200 characters');
@@ -404,3 +404,68 @@ export const proposalListSchema = paginationSchema.extend({
 });
 
 export type ProposalListInput = z.infer<typeof proposalListSchema>;
+
+/* ------------------------------------------------ portal completion (2026-12-11) ---- */
+
+/** GSTIN: 2-digit state, 10-char PAN, entity, Z, checksum. Empty clears it. */
+export const GSTIN_PATTERN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+
+export const brandProfileUpdateSchema = z
+  .object({
+    companyName: z.string().trim().min(2).max(160).optional(),
+    city: z.string().trim().min(2).max(80).optional(),
+    industryCategory: z.string().trim().min(2).max(80).optional(),
+    gstNumber: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .refine((v) => v === '' || GSTIN_PATTERN.test(v), 'enter a valid 15-character GSTIN')
+      .optional(),
+    openToCreatorOutreach: z.boolean().optional(),
+  })
+  .strict();
+export type BrandProfileUpdateInput = z.infer<typeof brandProfileUpdateSchema>;
+
+export const brandDirectoryQuerySchema = z.object({
+  q: z.string().trim().max(80).optional(),
+  industry: z.string().trim().max(80).optional(),
+  city: z.string().trim().max(80).optional(),
+  page: z.coerce.number().int().min(1).max(500).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type BrandDirectoryQuery = z.infer<typeof brandDirectoryQuerySchema>;
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'enter your current password').max(200),
+    newPassword: passwordSchema,
+  })
+  .strict()
+  .refine((v) => v.currentPassword !== v.newPassword, {
+    message: 'the new password must differ from the current one',
+    path: ['newPassword'],
+  });
+
+export const deleteAccountSchema = z
+  .object({
+    password: z.string().min(1, 'enter your password').max(200),
+    confirm: z.literal('DELETE', { errorMap: () => ({ message: 'type DELETE to confirm' }) }),
+  })
+  .strict();
+
+export const socialAuthorizeQuerySchema = z.object({
+  platform: z.enum(['instagram', 'youtube']),
+  redirectUri: z.string().url().max(500),
+  state: z.string().regex(/^[A-Za-z0-9_-]{16,128}$/),
+});
+
+/** Inbox/thread list item shared by both portals. Names only — never contact. */
+export interface ThreadSummary {
+  threadType: 'proposal' | 'contact-request';
+  threadId: string;
+  counterpart: { id: string; name: string; tier?: string };
+  /** Who started it: a brand's accepted proposal, or a creator's outreach. */
+  origin: 'brand-proposal' | 'creator-outreach';
+  lastMessage?: { text: string; fromMe: boolean; createdAt: string };
+  updatedAt: string;
+}

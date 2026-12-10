@@ -543,6 +543,36 @@ export async function declineCounteroffer(
   return result;
 }
 
+/**
+ * Close every open request a party is on — account deletion (DPDP). Each one
+ * goes to 'cancelled' and its locked credit returns to the brand, one guarded
+ * transaction per proposal, so a racing accept either wins first or loses.
+ */
+export async function cancelOpenProposals(party: { creatorId?: string; brandId?: string }) {
+  const filter = {
+    ...(party.creatorId ? { creatorId: party.creatorId } : {}),
+    ...(party.brandId ? { brandId: party.brandId } : {}),
+    status: OPEN,
+  };
+  if (!party.creatorId && !party.brandId) throw new Error('cancelOpenProposals: no party');
+  const open = await Proposal.find(filter).select('_id');
+  let cancelled = 0;
+  for (const { _id } of open) {
+    const done = await inTransaction(async (session) => {
+      const proposal = await Proposal.findOneAndUpdate(
+        { _id, status: OPEN },
+        [{ $set: { status: 'cancelled', respondedAt: '$$NOW' } }],
+        { new: true, session },
+      );
+      if (!proposal) return false;
+      await settleReservation(proposal, 'release', 'cancelled', session);
+      return true;
+    });
+    if (done) cancelled += 1;
+  }
+  return { cancelled };
+}
+
 /* ------------------------------------------------------------ expiry job ---- */
 
 /**

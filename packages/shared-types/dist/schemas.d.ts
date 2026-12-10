@@ -28,6 +28,7 @@ export declare const inboxListSchema: z.ZodObject<{
     status?: "sent" | "countered" | "accepted" | "declined" | "expired" | "withdrawn" | "cancelled" | undefined;
 }>;
 export type InboxListInput = z.infer<typeof inboxListSchema>;
+export declare const passwordSchema: z.ZodString;
 /**
  * Role is the discriminant, and 'admin' is absent from both branches by
  * construction — admin accounts are seeded, never self-registered.
@@ -499,4 +500,103 @@ export declare const proposalListSchema: z.ZodObject<{
     status?: "sent" | "countered" | "accepted" | "declined" | "expired" | "withdrawn" | "cancelled" | undefined;
 }>;
 export type ProposalListInput = z.infer<typeof proposalListSchema>;
+/** GSTIN: 2-digit state, 10-char PAN, entity, Z, checksum. Empty clears it. */
+export declare const GSTIN_PATTERN: RegExp;
+export declare const brandProfileUpdateSchema: z.ZodObject<{
+    companyName: z.ZodOptional<z.ZodString>;
+    city: z.ZodOptional<z.ZodString>;
+    industryCategory: z.ZodOptional<z.ZodString>;
+    gstNumber: z.ZodOptional<z.ZodEffects<z.ZodString, string, string>>;
+    openToCreatorOutreach: z.ZodOptional<z.ZodBoolean>;
+}, "strict", z.ZodTypeAny, {
+    companyName?: string | undefined;
+    city?: string | undefined;
+    industryCategory?: string | undefined;
+    gstNumber?: string | undefined;
+    openToCreatorOutreach?: boolean | undefined;
+}, {
+    companyName?: string | undefined;
+    city?: string | undefined;
+    industryCategory?: string | undefined;
+    gstNumber?: string | undefined;
+    openToCreatorOutreach?: boolean | undefined;
+}>;
+export type BrandProfileUpdateInput = z.infer<typeof brandProfileUpdateSchema>;
+export declare const brandDirectoryQuerySchema: z.ZodObject<{
+    q: z.ZodOptional<z.ZodString>;
+    industry: z.ZodOptional<z.ZodString>;
+    city: z.ZodOptional<z.ZodString>;
+    page: z.ZodDefault<z.ZodNumber>;
+    limit: z.ZodDefault<z.ZodNumber>;
+}, "strip", z.ZodTypeAny, {
+    page: number;
+    limit: number;
+    city?: string | undefined;
+    q?: string | undefined;
+    industry?: string | undefined;
+}, {
+    page?: number | undefined;
+    limit?: number | undefined;
+    city?: string | undefined;
+    q?: string | undefined;
+    industry?: string | undefined;
+}>;
+export type BrandDirectoryQuery = z.infer<typeof brandDirectoryQuerySchema>;
+export declare const changePasswordSchema: z.ZodEffects<z.ZodObject<{
+    currentPassword: z.ZodString;
+    newPassword: z.ZodString;
+}, "strict", z.ZodTypeAny, {
+    currentPassword: string;
+    newPassword: string;
+}, {
+    currentPassword: string;
+    newPassword: string;
+}>, {
+    currentPassword: string;
+    newPassword: string;
+}, {
+    currentPassword: string;
+    newPassword: string;
+}>;
+export declare const deleteAccountSchema: z.ZodObject<{
+    password: z.ZodString;
+    confirm: z.ZodLiteral<"DELETE">;
+}, "strict", z.ZodTypeAny, {
+    password: string;
+    confirm: "DELETE";
+}, {
+    password: string;
+    confirm: "DELETE";
+}>;
+export declare const socialAuthorizeQuerySchema: z.ZodObject<{
+    platform: z.ZodEnum<["instagram", "youtube"]>;
+    redirectUri: z.ZodString;
+    state: z.ZodString;
+}, "strip", z.ZodTypeAny, {
+    platform: "instagram" | "youtube";
+    redirectUri: string;
+    state: string;
+}, {
+    platform: "instagram" | "youtube";
+    redirectUri: string;
+    state: string;
+}>;
+/** Inbox/thread list item shared by both portals. Names only — never contact. */
+export interface ThreadSummary {
+    threadType: 'proposal' | 'contact-request';
+    threadId: string;
+    counterpart: {
+        id: string;
+        name: string;
+        tier?: string;
+    };
+    /** Who started it: a brand's accepted proposal, or a creator's outreach. */
+    origin: 'brand-proposal' | 'creator-outreach';
+    lastMessage?: {
+        text: string;
+        fromMe: boolean;
+        createdAt: string;
+    };
+    updatedAt: string;
+}
 //# sourceMappingURL=schemas.d.ts.map

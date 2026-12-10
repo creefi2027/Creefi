@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.proposalListSchema = exports.createEscrowSchema = exports.paymentConfirmSchema = exports.subscriptionCheckoutSchema = exports.purchaseCreditsSchema = exports.postMessageSchema = exports.threadParamsSchema = exports.createContactRequestSchema = exports.shareContactSchema = exports.counterofferSchema = exports.idempotencyKeySchema = exports.proposalIdParamSchema = exports.createProposalSchema = exports.creatorContactUpdateSchema = exports.socialDisconnectSchema = exports.socialConnectSchema = exports.creatorProfileUpdateSchema = exports.creatorSearchSchema = exports.loginSchema = exports.signupSchema = exports.inboxListSchema = exports.paginationSchema = exports.objectIdSchema = void 0;
+exports.socialAuthorizeQuerySchema = exports.deleteAccountSchema = exports.changePasswordSchema = exports.brandDirectoryQuerySchema = exports.brandProfileUpdateSchema = exports.GSTIN_PATTERN = exports.proposalListSchema = exports.createEscrowSchema = exports.paymentConfirmSchema = exports.subscriptionCheckoutSchema = exports.purchaseCreditsSchema = exports.postMessageSchema = exports.threadParamsSchema = exports.createContactRequestSchema = exports.shareContactSchema = exports.counterofferSchema = exports.idempotencyKeySchema = exports.proposalIdParamSchema = exports.createProposalSchema = exports.creatorContactUpdateSchema = exports.socialDisconnectSchema = exports.socialConnectSchema = exports.creatorProfileUpdateSchema = exports.creatorSearchSchema = exports.loginSchema = exports.signupSchema = exports.passwordSchema = exports.inboxListSchema = exports.paginationSchema = exports.objectIdSchema = void 0;
 const zod_1 = require("zod");
 const pricing_1 = require("./pricing");
 const enums_1 = require("./enums");
@@ -16,7 +16,7 @@ exports.inboxListSchema = exports.paginationSchema.extend({
     status: enums_1.proposalStatusSchema.optional(),
 });
 /* ---------------------------------------------------------------- auth ---- */
-const passwordSchema = zod_1.z
+exports.passwordSchema = zod_1.z
     .string()
     .min(10, 'password must be at least 10 characters')
     .max(200, 'password must be at most 200 characters');
@@ -30,7 +30,7 @@ const consentField = zod_1.z.literal(true, {
 });
 const signupBase = {
     email: zod_1.z.string().email().toLowerCase().trim(),
-    password: passwordSchema,
+    password: exports.passwordSchema,
     consentToMatchmaking: consentField,
 };
 /**
@@ -189,5 +189,50 @@ exports.createEscrowSchema = zod_1.z.object({
 });
 exports.proposalListSchema = exports.paginationSchema.extend({
     status: enums_1.proposalStatusSchema.optional(),
+});
+/* ------------------------------------------------ portal completion (2026-12-11) ---- */
+/** GSTIN: 2-digit state, 10-char PAN, entity, Z, checksum. Empty clears it. */
+exports.GSTIN_PATTERN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+exports.brandProfileUpdateSchema = zod_1.z
+    .object({
+    companyName: zod_1.z.string().trim().min(2).max(160).optional(),
+    city: zod_1.z.string().trim().min(2).max(80).optional(),
+    industryCategory: zod_1.z.string().trim().min(2).max(80).optional(),
+    gstNumber: zod_1.z
+        .string()
+        .trim()
+        .toUpperCase()
+        .refine((v) => v === '' || exports.GSTIN_PATTERN.test(v), 'enter a valid 15-character GSTIN')
+        .optional(),
+    openToCreatorOutreach: zod_1.z.boolean().optional(),
+})
+    .strict();
+exports.brandDirectoryQuerySchema = zod_1.z.object({
+    q: zod_1.z.string().trim().max(80).optional(),
+    industry: zod_1.z.string().trim().max(80).optional(),
+    city: zod_1.z.string().trim().max(80).optional(),
+    page: zod_1.z.coerce.number().int().min(1).max(500).default(1),
+    limit: zod_1.z.coerce.number().int().min(1).max(50).default(20),
+});
+exports.changePasswordSchema = zod_1.z
+    .object({
+    currentPassword: zod_1.z.string().min(1, 'enter your current password').max(200),
+    newPassword: exports.passwordSchema,
+})
+    .strict()
+    .refine((v) => v.currentPassword !== v.newPassword, {
+    message: 'the new password must differ from the current one',
+    path: ['newPassword'],
+});
+exports.deleteAccountSchema = zod_1.z
+    .object({
+    password: zod_1.z.string().min(1, 'enter your password').max(200),
+    confirm: zod_1.z.literal('DELETE', { errorMap: () => ({ message: 'type DELETE to confirm' }) }),
+})
+    .strict();
+exports.socialAuthorizeQuerySchema = zod_1.z.object({
+    platform: zod_1.z.enum(['instagram', 'youtube']),
+    redirectUri: zod_1.z.string().url().max(500),
+    state: zod_1.z.string().regex(/^[A-Za-z0-9_-]{16,128}$/),
 });
 //# sourceMappingURL=schemas.js.map

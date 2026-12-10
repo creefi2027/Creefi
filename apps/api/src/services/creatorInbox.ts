@@ -103,14 +103,22 @@ export async function createContactRequest(
   brandId: string,
   messageText: string,
 ): Promise<ContactRequestDoc> {
-  const brand = await BrandProfile.findById(brandId).select('_id');
-  if (!brand) throw new NotFoundError('Brand not found');
+  const brand = await BrandProfile.findById(brandId).select('_id openToCreatorOutreach deletedAt');
+  // Mutual opt-in (D03): a brand that has not opened its door is reported as
+  // missing, so the directory of brands cannot be probed by id.
+  if (!brand || brand.deletedAt || !brand.openToCreatorOutreach) {
+    throw new NotFoundError('Brand not found');
+  }
 
   const existing = await ContactRequest.findOne({ creatorId: creatorProfileId, brandId });
 
   if (existing) {
     if (existing.status === 'open') {
       throw new ConflictError('You already have an open request with this brand');
+    }
+    // A brand's "no" stands: reopening it would let one creator knock forever.
+    if (existing.status === 'declined') {
+      throw new ConflictError('This brand passed on your earlier request');
     }
     // One document per pair (unique index). Reaching out again after a
     // withdrawal reopens the same thread rather than stacking duplicates.

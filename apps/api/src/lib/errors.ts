@@ -100,3 +100,10 @@ export class IdempotencyConflictError extends AppError {
     );
   }
 }
+
+/** A capability that needs credentials the operator has not configured yet. */
+export class NotConfiguredError extends AppError {
+  constructor(what: string) {
+    super(`${what} is not set up yet. Please try again later.`, 503, 'NOT_CONFIGURED');
+  }
+}

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { adminRouter } from './admin.routes';
 import { authRouter } from './auth.routes';
 import { brandRouter } from './brand.routes';
+import { portalRouter } from './portal.routes';
 import { chatRouter } from './chat.routes';
 import { creatorRouter } from './creator.routes';
 import { creatorsRouter } from './creators.routes';
@@ -29,6 +30,7 @@ apiRouter.use('/', creatorsRouter);
 // Mounted at the API root so paths match Section 5 exactly (/api/proposals,
 // /api/profile, ...). Guards are attached per route inside each router, so a
 // path one router does not define falls through cleanly to the next.
+apiRouter.use('/', portalRouter);
 apiRouter.use('/', brandRouter);
 apiRouter.use('/', creatorRouter);
 apiRouter.use('/', chatRouter);

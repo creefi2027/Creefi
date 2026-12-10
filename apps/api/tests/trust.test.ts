@@ -188,12 +188,25 @@ describe('boosted directory ranking', () => {
 
 /* --------------------------------------------------------- verification ---- */
 
+/** A tiny real PDF, uploaded through the KYC route; returns its storage key. */
+const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
+const uploadDoc = async (actor: TestActor = creator) => {
+  const res = await request(app)
+    .post('/api/verification/documents')
+    .set('Authorization', actor.auth)
+    .set('Content-Type', 'application/pdf')
+    .set('X-File-Name', 'pan.pdf')
+    .send(PDF);
+  expect(res.status).toBe(201);
+  return res.body.key as string;
+};
+
 describe('Pro Creator verification', () => {
-  const apply = (actor: TestActor = creator) =>
+  const apply = async (actor: TestActor = creator) =>
     request(app)
       .post('/api/verification')
       .set('Authorization', actor.auth)
-      .send({ kycDocs: ['s3://kyc/pan.pdf'] });
+      .send({ kycDocs: [await uploadDoc(actor)] });
 
   it('lets a creator apply and shows up in the admin queue', async () => {
     const applied = await apply();
@@ -466,7 +479,7 @@ describe('audit log — Section 5', () => {
     const applied = await request(app)
       .post('/api/verification')
       .set('Authorization', creator.auth)
-      .send({ kycDocs: ['s3://kyc/pan.pdf'] });
+      .send({ kycDocs: [await uploadDoc()] });
 
     await request(app)
       .post(`/api/admin/verification/${applied.body.id}/approve`)
