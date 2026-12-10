@@ -106,6 +106,9 @@ async function main(): Promise<void> {
         companyName: 'Bhukkad Cafe',
         city: 'Kolkata',
         industryCategory: 'Food & beverage',
+        // Dev brand welcomes creator outreach so the creator-side brand list
+        // (D03 mutual opt-in) has something to show locally.
+        openToCreatorOutreach: true,
       },
     },
     { upsert: true, new: true },

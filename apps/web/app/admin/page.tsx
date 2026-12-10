@@ -134,6 +134,24 @@ export default async function AdminPage({
     apiGet<Reconciliation>("/admin/credit-reconciliation").catch(() => null),
   ]);
 
+  // Document names per pending application (keys only; the file opens via a
+  // logged route). The queue page is small, so a parallel fetch per row is fine.
+  const docsByRequest = new Map(
+    await Promise.all(
+      (queue?.requests ?? []).map(
+        async (r) =>
+          [
+            r.id,
+            (
+              await apiGet<{ documents: Array<{ key: string; name: string }> }>(
+                `/admin/verification/${r.id}/documents`,
+              ).catch(() => ({ documents: [] }))
+            ).documents,
+          ] as const,
+      ),
+    ),
+  );
+
   const ledgerRows = ledger?.entries ?? [];
   const oldest = queue?.requests.length
     ? [...queue.requests].sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0]
@@ -304,6 +322,24 @@ export default async function AdminPage({
                           {at(row.createdAt)}
                         </span>
                       </div>
+                      {(docsByRequest.get(row.id) ?? []).length > 0 && (
+                        <ul className="flex flex-wrap gap-2" aria-label="KYC documents">
+                          {docsByRequest.get(row.id)!.map((d) => (
+                            <li key={d.key}>
+                              {/* Opens through a route handler; the API logs every view. */}
+                              <a
+                                href={`/admin/kyc/${row.id}/${encodeURIComponent(d.key)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-medium hover:bg-secondary"
+                              >
+                                {d.name}
+                                <span className="text-muted-foreground">· view (logged)</span>
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                       <VerificationDecision requestId={row.id} />
                     </div>
                   ))

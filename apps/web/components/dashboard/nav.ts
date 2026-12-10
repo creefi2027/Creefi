@@ -1,5 +1,9 @@
 import {
   BadgeCheckIcon,
+  Building2Icon,
+  MessagesSquareIcon,
+  SettingsIcon,
+  UsersRoundIcon,
   CoinsIcon,
   InboxIcon,
   LayoutDashboardIcon,
@@ -51,12 +55,15 @@ export const NAV: Record<PortalRole, NavGroup[]> = {
         { label: "Overview", href: "/client/dashboard", icon: LayoutDashboardIcon },
         { label: "Find creators", href: "/directory", icon: SearchIcon },
         { label: "Proposals", href: "/client/proposals", icon: SendIcon },
+        { label: "Creator requests", href: "/client/requests", icon: UsersRoundIcon },
+        { label: "Messages", href: "/client/messages", icon: MessagesSquareIcon },
         { label: "Credits", href: "/client/credits", icon: CoinsIcon },
       ],
     },
     {
       label: "General",
       items: [
+        { label: "Settings", href: "/client/settings", icon: SettingsIcon },
         { label: "Pricing", href: "/pricing", icon: ReceiptTextIcon },
         { label: "Trust & safety", href: "/trust", icon: ShieldCheckIcon },
         { label: "Help", href: "/contact", icon: LifeBuoyIcon },
@@ -69,13 +76,16 @@ export const NAV: Record<PortalRole, NavGroup[]> = {
       items: [
         { label: "Overview", href: "/creator/dashboard", icon: LayoutDashboardIcon },
         { label: "Inbox", href: "/creator/proposals", icon: InboxIcon },
+        { label: "Messages", href: "/creator/messages", icon: MessagesSquareIcon },
+        { label: "Brands", href: "/creator/brands", icon: Building2Icon },
         { label: "Profile", href: "/creator/profile", icon: UserRoundIcon },
       ],
     },
     {
       label: "General",
       items: [
-        { label: "Verification", href: "/verification", icon: BadgeCheckIcon },
+        { label: "Settings", href: "/creator/settings", icon: SettingsIcon },
+        { label: "Verification", href: "/creator/settings#verification", icon: BadgeCheckIcon },
         { label: "Trust & safety", href: "/trust", icon: ShieldCheckIcon },
         { label: "Help", href: "/contact", icon: LifeBuoyIcon },
       ],
@@ -106,6 +116,9 @@ export const NAV: Record<PortalRole, NavGroup[]> = {
 export function isActive(item: NavItem, pathname: string, tab: string | null): boolean {
   const path = item.href.split(/[?#]/)[0];
   if (item.tab !== undefined) return pathname === path && tab === item.tab;
+  // An in-page anchor (e.g. Verification → /creator/settings#verification) is a
+  // shortcut into another item's page; that page's own item owns the highlight.
+  if (item.href.includes("#")) return false;
   if (path === "/admin") return pathname === "/admin" && !tab;
   return pathname === path || pathname.startsWith(`${path}/`);
 }

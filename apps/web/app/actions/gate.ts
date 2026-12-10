@@ -144,6 +144,8 @@ export async function withdrawContactRequestAction(
   try {
     await apiDelete(`/contact-requests/${id}`);
     refreshCreator();
+    revalidatePath("/creator/brands");
+    revalidatePath("/creator/messages");
     return { ok: true, message: "Request withdrawn. The chat is closed again." };
   } catch (err) {
     return toState(err, "Could not withdraw the request.");

@@ -47,6 +47,28 @@ export const apiPost = <T>(path: string, payload: unknown, headers: Record<strin
 export const apiPatch = <T>(path: string, payload: unknown) =>
   authed<T>(path, { method: "PATCH", body: JSON.stringify(payload) });
 
-export const apiDelete = <T>(path: string) => authed<T>(path, { method: "DELETE" });
+export const apiDelete = <T>(path: string, payload?: unknown) =>
+  authed<T>(path, { method: "DELETE", ...(payload === undefined ? {} : { body: JSON.stringify(payload) }) });
+
+/** Raw-body upload (KYC documents). The API sniffs the bytes itself. */
+export const apiUpload = <T>(path: string, body: ArrayBuffer, fileName: string) =>
+  authed<T>(path, {
+    method: "POST",
+    body: new Uint8Array(body),
+    headers: { "Content-Type": "application/octet-stream", "X-File-Name": encodeURIComponent(fileName) },
+  });
+
+/**
+ * An authenticated fetch whose Response is handed back as-is — for streaming a
+ * download (data export, an admin viewing a KYC file) through a route handler
+ * without the token ever reaching the browser.
+ */
+export async function apiFetchRaw(path: string): Promise<Response> {
+  const token = await getToken();
+  return fetch(`${BASE}/api${path}`, {
+    cache: "no-store",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+}
 
 export { ApiError };
