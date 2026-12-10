@@ -92,7 +92,7 @@ export default async function DirectoryPage({
           </ul>
         </PageHero>
 
-        <div className="relative z-[2] mx-auto -mt-10 grid w-full max-w-7xl gap-8 px-4 pb-16 sm:px-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:px-8">
+        <div className="relative z-[2] mx-auto grid w-full max-w-7xl gap-8 px-4 pb-16 pt-12 sm:pt-14 sm:px-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:px-8">
           <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
             <Suspense fallback={<FiltersSkeleton />}>
               <DirectoryFilters />

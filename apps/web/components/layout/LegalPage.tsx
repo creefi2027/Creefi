@@ -28,7 +28,7 @@ export function LegalPage({
       <main id="main" className="flex-1">
         <PageHero eyebrow={`Last updated ${lastUpdated}`} title={title} description={intro} divider="arc" />
 
-        <article className="relative z-[2] mx-auto -mt-10 w-full max-w-3xl px-4 pb-16 sm:px-6 lg:px-8">
+        <article className="relative z-[2] mx-auto w-full max-w-3xl px-4 pb-16 pt-12 sm:pt-14 sm:px-6 lg:px-8">
           <div className="glass flex flex-col gap-8 rounded-3xl p-6 leading-relaxed sm:p-10 [&_h2]:font-heading [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-[#0A1838] [&_p]:text-[#33476E] [&_li]:text-[#33476E]">
             {children}
           </div>

@@ -1156,6 +1156,42 @@
 }
 .bg-sky > * { position: relative; z-index: 1; }
 
+/* Hero band: a sky hero that ends as a distinct section instead of dissolving
+   into the white page. The base settles on a pale tint, the mist floor fades
+   to that tint (not white), and a brand hairline marks the bottom edge. */
+.hero-band {
+  background:
+    radial-gradient(60rem 36rem at 88% 8%, rgba(91, 161, 255, 0.55), transparent 62%),
+    radial-gradient(40rem 26rem at 100% 70%, rgba(1, 207, 240, 0.22), transparent 60%),
+    radial-gradient(46rem 30rem at 0% 0%, rgba(234, 243, 255, 0.95), transparent 70%),
+    linear-gradient(180deg, #f6f9ff 0%, #e8f1ff 58%, #edf4ff 100%);
+  box-shadow: 0 1px 0 rgba(1, 42, 166, 0.08);
+}
+.hero-band::after {
+  height: 34%;
+  background:
+    radial-gradient(40% 70% at 15% 100%, rgba(255, 255, 255, 0.7), transparent 70%),
+    radial-gradient(45% 80% at 55% 110%, rgba(255, 255, 255, 0.7), transparent 70%),
+    radial-gradient(40% 70% at 95% 100%, rgba(255, 255, 255, 0.6), transparent 70%),
+    linear-gradient(180deg, transparent, rgba(237, 244, 255, 0.9) 92%);
+}
+.hero-band::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 1px;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 91, 214, 0.28) 22%,
+    rgba(1, 207, 240, 0.55) 50%,
+    rgba(0, 91, 214, 0.28) 78%,
+    transparent 100%
+  );
+}
+
 .btn-navy {
   display: inline-flex;
   align-items: center;

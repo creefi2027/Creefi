@@ -141,7 +141,7 @@ export default async function HomePage() {
 
       <main id="main" className="flex-1">
         {/* ============================================================ hero */}
-        <section className="bg-sky -mt-[76px] overflow-hidden pt-[76px]">
+        <section className="bg-sky hero-band -mt-[76px] overflow-hidden pt-[76px]">
           <div className="mx-auto grid w-full max-w-7xl items-center gap-6 px-4 pt-10 sm:px-6 lg:grid-cols-[1.35fr_1fr] lg:gap-4 lg:px-8 lg:pt-14">
             <div className="flex flex-col items-start gap-7">
               <Reveal mode="load">

@@ -25,7 +25,7 @@ export function PageHero({
   divider?: "connector" | "arc" | "liquid";
 }) {
   return (
-    <section className={cn("bg-sky -mt-[76px] overflow-hidden pt-[76px]", className)}>
+    <section className={cn("bg-sky hero-band -mt-[76px] overflow-hidden pt-[76px]", className)}>
       <div className="mx-auto grid w-full max-w-7xl items-center gap-8 px-4 pb-16 pt-12 sm:px-6 sm:pb-20 sm:pt-16 lg:grid-cols-[1.35fr_1fr] lg:px-8">
         <div className="flex flex-col items-start gap-6">
           {eyebrow && <span className="chip-glass">{eyebrow}</span>}
