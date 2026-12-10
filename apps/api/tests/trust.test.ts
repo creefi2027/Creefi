@@ -1,16 +1,16 @@
-import type { Express } from 'express';
+import type { Server } from 'node:http';
 import { Types } from 'mongoose';
 import request from 'supertest';
 import { beforeAll, afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_TIER_WEIGHTS } from '@creefi/shared-types';
-import { clearDb, startTestDb, stopTestDb, stubEnv, useLegacyV1Flags } from './setup';
+import { clearDb, startTestDb, stopTestDb, stubEnv, useLegacyV1Flags, serveLocal } from './setup';
 import { makeAdmin, makeBrand, makeCreator, type TestActor } from './helpers';
 
 /**
  * Sprint 6 — Trust. CLAUDE.md Sections 5 and 6.2, PRD 6.6 and 6.8.
  */
 
-let app: Express;
+let app: Server;
 let admin: TestActor;
 let brand: TestActor;
 let creator: TestActor;
@@ -31,7 +31,7 @@ beforeAll(async () => {
   ({ BoostConfig } = await import('../src/models/BoostConfig'));
   boostRanker = await import('../src/services/boostRanker');
   const { createApp } = await import('../src/app');
-  app = createApp();
+  app = await serveLocal(createApp());
 });
 
 afterAll(async () => {

@@ -1,7 +1,7 @@
-import type { Express } from 'express';
+import type { Server } from 'node:http';
 import request from 'supertest';
 import { beforeAll, afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { clearDb, startTestDb, stopTestDb, stubEnv, useLegacyV1Flags } from './setup';
+import { clearDb, startTestDb, stopTestDb, stubEnv, useLegacyV1Flags, serveLocal } from './setup';
 import { makeAdmin, makeBrand, makeCreator, type TestActor } from './helpers';
 
 /**
@@ -13,7 +13,7 @@ import { makeAdmin, makeBrand, makeCreator, type TestActor } from './helpers';
  * Accepting a proposal does the first. Only a ContactReveal does the second.
  */
 
-let app: Express;
+let app: Server;
 let brand: TestActor;
 let otherBrand: TestActor;
 let creator: TestActor;
@@ -31,7 +31,7 @@ beforeAll(async () => {
   ({ CreditWallet } = await import('../src/models/CreditWallet'));
   ({ ContactReveal } = await import('../src/models/ContactReveal'));
   const { createApp } = await import('../src/app');
-  app = createApp();
+  app = await serveLocal(createApp());
 });
 
 afterAll(async () => {

@@ -1,7 +1,7 @@
-import type { Express } from 'express';
+import type { Server } from 'node:http';
 import request from 'supertest';
 import { beforeAll, afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { clearDb, startTestDb, stopTestDb, stubEnv, useLegacyV1Flags } from './setup';
+import { clearDb, startTestDb, stopTestDb, stubEnv, useLegacyV1Flags, serveLocal } from './setup';
 import { makeBrand, makeCreator, type TestActor } from './helpers';
 
 /**
@@ -11,7 +11,7 @@ import { makeBrand, makeCreator, type TestActor } from './helpers';
  * against a 1-credit balance must result in exactly one success."
  */
 
-let app: Express;
+let app: Server;
 let brand: TestActor;
 let creator: TestActor;
 
@@ -27,7 +27,7 @@ beforeAll(async () => {
   ({ Proposal } = await import('../src/models/Proposal'));
   ledger = await import('../src/services/creditLedger');
   const { createApp } = await import('../src/app');
-  app = createApp();
+  app = await serveLocal(createApp());
 });
 
 afterAll(async () => {

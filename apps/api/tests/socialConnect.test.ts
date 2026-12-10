@@ -1,7 +1,7 @@
-import type { Express } from 'express';
+import type { Server } from 'node:http';
 import request from 'supertest';
 import { beforeAll, afterAll, beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
-import { clearDb, startTestDb, stopTestDb, stubEnv, useLegacyV1Flags } from './setup';
+import { clearDb, startTestDb, stopTestDb, stubEnv, useLegacyV1Flags, serveLocal } from './setup';
 import { makeCreator, type TestActor } from './helpers';
 import type { SocialAccountSnapshot } from '../src/services/socialProviders/types';
 
@@ -10,7 +10,7 @@ import type { SocialAccountSnapshot } from '../src/services/socialProviders/type
  * Providers are stubbed: the contract under test is Creefi's, not Instagram's.
  */
 
-let app: Express;
+let app: Server;
 let creator: TestActor;
 
 let CreatorProfile: typeof import('../src/models/CreatorProfile').CreatorProfile;
@@ -43,7 +43,7 @@ beforeAll(async () => {
   ({ CreatorProfile } = await import('../src/models/CreatorProfile'));
   providers = await import('../src/services/socialProviders');
   const { createApp } = await import('../src/app');
-  app = createApp();
+  app = await serveLocal(createApp());
 });
 
 afterAll(async () => {

@@ -1,7 +1,7 @@
-import type { Express } from 'express';
+import type { Server } from 'node:http';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { clearDb, startTestDb, stopTestDb, stubEnv } from './setup';
+import { clearDb, startTestDb, stopTestDb, stubEnv, serveLocal } from './setup';
 import { makeAdmin, makeBrand, makeCreator, type TestActor } from './helpers';
 
 /**
@@ -10,7 +10,7 @@ import { makeAdmin, makeBrand, makeCreator, type TestActor } from './helpers';
  * + reconciliation), T20 (counteroffer, expiry), plus the D07/D14 flags.
  */
 
-let app: Express;
+let app: Server;
 let brand: TestActor;
 let creator: TestActor;
 let admin: TestActor;
@@ -39,7 +39,7 @@ beforeAll(async () => {
   lifecycle = await import('../src/services/proposalLifecycle');
   recon = await import('../src/services/creditReconciliation');
   const { createApp } = await import('../src/app');
-  app = createApp();
+  app = await serveLocal(createApp());
 });
 
 afterAll(async () => {

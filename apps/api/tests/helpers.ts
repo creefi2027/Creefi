@@ -1,5 +1,4 @@
 import bcrypt from 'bcryptjs';
-import type { Express } from 'express';
 import request from 'supertest';
 import { signToken } from '../src/middleware/auth';
 import { BrandProfile } from '../src/models/BrandProfile';
@@ -14,7 +13,7 @@ export interface TestActor {
   auth: string;
 }
 
-export async function makeBrand(email = `brand-${Date.now()}@test.dev`): Promise<TestActor> {
+export async function makeBrand(email = `brand-${Date.now()}-${Math.random().toString(36).slice(2)}@test.dev`): Promise<TestActor> {
   const user = await User.create({
     role: 'brand',
     email,
@@ -58,7 +57,7 @@ export async function makeCreator(
   return { userId: user.id, profileId: profile.id, token, auth: `Bearer ${token}` };
 }
 
-export async function makeAdmin(email = `admin-${Date.now()}@test.dev`): Promise<TestActor> {
+export async function makeAdmin(email = `admin-${Date.now()}-${Math.random().toString(36).slice(2)}@test.dev`): Promise<TestActor> {
   const user = await User.create({
     role: 'admin',
     email,
@@ -68,5 +67,5 @@ export async function makeAdmin(email = `admin-${Date.now()}@test.dev`): Promise
   return { userId: user.id, profileId: '', token, auth: `Bearer ${token}` };
 }
 
-export const call = (app: Express, method: 'get' | 'post' | 'patch' | 'delete', path: string) =>
+export const call = (app: Parameters<typeof request>[0], method: 'get' | 'post' | 'patch' | 'delete', path: string) =>
   request(app)[method](path);

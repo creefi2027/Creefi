@@ -1,6 +1,31 @@
+import http from 'node:http';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import { applyMongooseSettings } from '../src/lib/mongooseSettings';
+
+/*
+ * One loopback-bound server per suite — the fix for the intermittent flake (C04).
+ *
+ * `request(app)` with a bare Express app makes supertest call `listen(0)` on
+ * the wildcard address and then connect to 127.0.0.1:<port>. macOS lets a
+ * wildcard bind share a port number another process already holds on
+ * 127.0.0.1 specifically — the in-memory mongod members bind exactly that way.
+ * When the OS hands out such a port the request lands on the other socket: a
+ * 404 from a foreign server, an ECONNRESET, or a 60s hang talking to mongod.
+ * Listening on 127.0.0.1 explicitly makes the OS pick a port that is free
+ * there, and supertest reuses an already-listening server as-is.
+ */
+const servers: http.Server[] = [];
+
+export async function serveLocal(handler: http.RequestListener): Promise<http.Server> {
+  const server = http.createServer(handler);
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => resolve());
+  });
+  servers.push(server);
+  return server;
+}
 
 // Same global Mongoose rules the server runs under. Without this the suite
 // would pass queries that fail in production (sanitizeFilter, strictQuery).
@@ -52,6 +77,15 @@ export async function startTestDb(): Promise<string> {
 }
 
 export async function stopTestDb(): Promise<void> {
+  await Promise.all(
+    servers.splice(0).map(
+      (server) =>
+        new Promise<void>((resolve) => {
+          server.closeAllConnections();
+          server.close(() => resolve());
+        }),
+    ),
+  );
   await mongoose.disconnect();
   await replSet?.stop();
 }

@@ -1,8 +1,8 @@
-import type { Express } from 'express';
+import type { Server } from 'node:http';
 import { Types } from 'mongoose';
 import request from 'supertest';
 import { beforeAll, afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { clearDb, startTestDb, stopTestDb, stubEnv } from './setup';
+import { clearDb, startTestDb, stopTestDb, stubEnv, serveLocal } from './setup';
 import { makeBrand, makeCreator, type TestActor } from './helpers';
 
 /**
@@ -13,7 +13,7 @@ import { makeBrand, makeCreator, type TestActor } from './helpers';
  * no shape of request to a creator-facing route yields a contact field.
  */
 
-let app: Express;
+let app: Server;
 let brand: TestActor;
 let creator: TestActor;
 
@@ -28,7 +28,7 @@ beforeAll(async () => {
   ({ ContactReveal } = await import('../src/models/ContactReveal'));
   ({ Proposal } = await import('../src/models/Proposal'));
   const { createApp } = await import('../src/app');
-  app = createApp();
+  app = await serveLocal(createApp());
 });
 
 afterAll(async () => {
