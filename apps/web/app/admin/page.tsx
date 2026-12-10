@@ -89,7 +89,8 @@ interface Boost {
 }
 
 interface Pricing {
-  creditPacks: Array<{ id: string; name: string; credits: number; pricePaise: number }>;
+  creditPacks: Array<{ id: string; name: string; credits: number; pricePaise: number; popular?: boolean }>;
+  plans: Array<{ plan: string; monthlyCredits: number; monthlyPricePaise: number }>;
   escrowFeePaise: number;
   gstRatePercent: number;
 }
@@ -444,14 +445,15 @@ export default async function AdminPage({
               <CardHeader>
                 <CardTitle className="font-heading">Pricing</CardTitle>
                 <CardDescription>
-                  Credit packs, the flat escrow fee and the GST rate. Changes apply to the next
-                  checkout.
+                  The live catalogue: credit packs, monthly plans, the flat escrow fee and GST.
+                  Saved changes reach the public pricing page and the next checkout at once.
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 {pricing ? (
                   <PricingForm
                     creditPacks={pricing.creditPacks}
+                    plans={pricing.plans}
                     escrowFeePaise={pricing.escrowFeePaise}
                     gstRatePercent={pricing.gstRatePercent}
                   />

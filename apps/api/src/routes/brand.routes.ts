@@ -1,7 +1,5 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import {
-  CREDIT_PACKS,
-  SUBSCRIPTION_PLAN_DEFS,
   createEscrowSchema,
   createProposalSchema,
   idempotencyKeySchema,
@@ -40,7 +38,7 @@ import { GatewayError } from '../services/payments/gateway';
 import { createCreditPackOrder, createSubscriptionOrder } from '../services/payments/purchases';
 import { createEscrowDeal, escrowQuote, releaseEscrow } from '../services/payments/escrow';
 import { listInvoices } from '../services/payments/invoicing';
-import { getPricingConfig } from '../services/payments/pricingConfig';
+import { publicCatalogue } from '../services/payments/pricingConfig';
 import { CreatorProfile } from '../models/CreatorProfile';
 import { CreditWallet } from '../models/CreditWallet';
 import { spendCreditAndCreateProposal } from '../services/creditLedger';
@@ -267,48 +265,19 @@ brandRouter.post(
   },
 );
 
-/** Pricing catalogue, so the UI never hardcodes an amount. */
-brandRouter.get(
-  '/pricing',
-  ...brandOnly,
-  async (_req: Request, res: Response, next: NextFunction) => {
-    try {
-      // Live config, so an admin price change reaches the storefront and the
-      // checkout at the same moment.
-      const config = await getPricingConfig();
-      const gross = (paise: number) =>
-        paise + Math.round((paise * config.gstRatePercent) / 100);
-
-      /*
-       * Price comes from the config; the feature bullets stay in code. Perks are
-       * marketing copy, not pricing — putting them in the admin-editable
-       * document would make a price edit a chance to rewrite the sales page, and
-       * a pack with no perks would render an empty list.
-       */
-      const perksFor = (id: string) => CREDIT_PACKS.find((p) => p.id === id)?.perks ?? [];
-      const planPerksFor = (plan: string) =>
-        SUBSCRIPTION_PLAN_DEFS.find((p) => p.plan === plan)?.perks ?? [];
-
-      res.json({
-        packs: config.creditPacks.map((p) => ({
-          ...p,
-          perks: perksFor(p.id),
-          popular: CREDIT_PACKS.find((c) => c.id === p.id)?.popular ?? false,
-          totalPaise: gross(p.pricePaise),
-        })),
-        plans: config.plans.map((p) => ({
-          ...p,
-          perks: planPerksFor(p.plan),
-          totalPaise: gross(p.monthlyPricePaise),
-        })),
-        escrowFeePaise: config.escrowFeePaise,
-        gstRate: config.gstRatePercent,
-      });
-    } catch (err) {
-      next(err);
-    }
-  },
-);
+/**
+ * Pricing catalogue — public (founder decision Q6). Anyone can read prices; the
+ * live config is the single source, so an admin change reaches the public
+ * pricing page, the portal and the checkout at the same moment.
+ */
+brandRouter.get('/pricing', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json(await publicCatalogue());
+  } catch (err) {
+    next(err);
+  }
+});
 
 brandRouter.get(
   '/invoices',

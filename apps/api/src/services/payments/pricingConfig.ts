@@ -24,6 +24,7 @@ export async function getPricingConfig(): Promise<PricingConfigDoc> {
       name: p.name,
       credits: p.credits,
       pricePaise: p.pricePaise,
+      ...(p.popular ? { popular: true } : {}),
     })),
     plans: SUBSCRIPTION_PLAN_DEFS.map((p) => ({
       plan: p.plan,
@@ -40,6 +41,7 @@ export interface LivePack {
   name: string;
   credits: number;
   pricePaise: number;
+  popular?: boolean;
 }
 
 export async function findLivePack(id: string): Promise<LivePack | undefined> {
@@ -50,6 +52,42 @@ export async function findLivePack(id: string): Promise<LivePack | undefined> {
 export async function findLivePlan(plan: string) {
   const config = await getPricingConfig();
   return config.plans.find((p) => p.plan === plan);
+}
+
+/**
+ * The public storefront view of the live catalogue: prices from the stored
+ * config, GST-inclusive totals, and marketing perks from code (copy, not price).
+ * A pack the admin added that code has no copy for gets plain generated perks.
+ */
+export async function publicCatalogue() {
+  const config = await getPricingConfig();
+  const gross = (paise: number) => paise + Math.round((paise * config.gstRatePercent) / 100);
+  const packCopy = (id: string) => CREDIT_PACKS.find((p) => p.id === id);
+  const planCopy = (plan: string) => SUBSCRIPTION_PLAN_DEFS.find((p) => p.plan === plan);
+  const anyPopular = config.creditPacks.some((p) => p.popular !== undefined);
+
+  return {
+    packs: config.creditPacks.map((p) => ({
+      id: p.id,
+      name: p.name,
+      credits: p.credits,
+      pricePaise: p.pricePaise,
+      perks: packCopy(p.id)?.perks ?? [`${p.credits} proposals`, 'Full directory access'],
+      popular: anyPopular ? p.popular === true : (packCopy(p.id)?.popular ?? false),
+      totalPaise: gross(p.pricePaise),
+    })),
+    plans: config.plans.map((p) => ({
+      plan: p.plan,
+      name: planCopy(p.plan)?.name ?? p.plan,
+      monthlyCredits: p.monthlyCredits,
+      monthlyPricePaise: p.monthlyPricePaise,
+      perks: planCopy(p.plan)?.perks ?? [`${p.monthlyCredits} credits every month`],
+      totalPaise: gross(p.monthlyPricePaise),
+    })),
+    escrowFeePaise: config.escrowFeePaise,
+    gstRate: config.gstRatePercent,
+    updatedAt: config.updatedAt.toISOString(),
+  };
 }
 
 /** GST from the live rate, not the compiled-in one. */

@@ -10,11 +10,14 @@ export interface FeatureFlags {
   responseWindowHours: number;
 }
 
-/** V1 behaviour — what the UI assumes if the API cannot be reached. */
-const V1_DEFAULTS: FeatureFlags = {
-  protectedCredits: false,
-  autoShare: true,
-  escrow: true,
+/**
+ * The adopted launch switches (founder decisions Q3/Q4, 2026-12-11) — what the
+ * UI assumes if the API cannot be reached, matching the API's own defaults.
+ */
+const LAUNCH_DEFAULTS: FeatureFlags = {
+  protectedCredits: true,
+  autoShare: false,
+  escrow: false,
   creatorOutreach: true,
   responseWindowHours: 72,
 };
@@ -27,9 +30,9 @@ const V1_DEFAULTS: FeatureFlags = {
 export async function getFeatures(): Promise<FeatureFlags> {
   try {
     const res = await fetch(`${BASE}/api/features`, { next: { revalidate: 30 } });
-    if (!res.ok) return V1_DEFAULTS;
+    if (!res.ok) return LAUNCH_DEFAULTS;
     return (await res.json()) as FeatureFlags;
   } catch {
-    return V1_DEFAULTS;
+    return LAUNCH_DEFAULTS;
   }
 }

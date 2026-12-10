@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { AlertCircleIcon, CheckIcon, XIcon } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -220,63 +220,175 @@ export function BoostConfigForm({
 
 /* ---------------------------------------------------------------- pricing ---- */
 
+type PackRow = { key: string; id: string; name: string; credits: number; pricePaise: number; popular?: boolean };
+type PlanRow = { plan: string; monthlyCredits: number; monthlyPricePaise: number };
+
+const PLAN_NAMES: Record<string, string> = { starter: "Starter", growth: "Growth", scale: "Scale" };
+
+/**
+ * The owner's live price editor (founder decision Q6). Packs can be added,
+ * edited and retired; one may be highlighted on the storefront. Saving
+ * replaces the catalogue, is audited with the previous prices, and the public
+ * pricing page and the next checkout read it straight away.
+ */
 export function PricingForm({
   creditPacks,
+  plans,
   escrowFeePaise,
   gstRatePercent,
 }: {
-  creditPacks: Array<{ id: string; name: string; credits: number; pricePaise: number }>;
+  creditPacks: Array<{ id: string; name: string; credits: number; pricePaise: number; popular?: boolean }>;
+  plans: PlanRow[];
   escrowFeePaise: number;
   gstRatePercent: number;
 }) {
   const [state, action] = useActionState(updatePricingAction, initial);
+  const [rows, setRows] = useState<PackRow[]>(() =>
+    creditPacks.map((p) => ({ ...p, key: p.id })),
+  );
+  const [popular, setPopular] = useState(() => creditPacks.find((p) => p.popular)?.id ?? "");
+  const [nextKey, setNextKey] = useState(1);
+
+  const addRow = () => {
+    setRows((r) => [...r, { key: `new-${nextKey}`, id: "", name: "", credits: 10, pricePaise: 0 }]);
+    setNextKey((k) => k + 1);
+  };
+  const removeRow = (key: string) => setRows((r) => r.filter((row) => row.key !== key));
+  const setId = (key: string, id: string) =>
+    setRows((r) => r.map((row) => (row.key === key ? { ...row, id } : row)));
 
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form action={action} className="flex flex-col gap-6">
       <Feedback state={state} />
+      <input type="hidden" name="packCount" value={rows.length} />
+      <input type="hidden" name="popularPack" value={popular} />
 
-      <div className="flex flex-col gap-3">
-        <h3 className="text-sm font-semibold">Credit packs</h3>
-        {creditPacks.map((pack) => (
-          <div key={pack.id} className="grid gap-3 sm:grid-cols-3">
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-2 text-sm font-semibold">Credit packs</legend>
+        {rows.map((row, i) => (
+          <div
+            key={row.key}
+            className="grid items-end gap-3 rounded-xl border border-border/70 p-3 sm:grid-cols-[1fr_1.2fr_0.7fr_1fr_auto]"
+          >
             <div className="flex flex-col gap-1">
-              <Label htmlFor={`pack_${pack.id}_name`} className="text-xs">
-                Name
+              <Label htmlFor={`pack_${i}_id`} className="text-xs">
+                Id
               </Label>
               <Input
-                id={`pack_${pack.id}_name`}
-                name={`pack_${pack.id}_name`}
-                defaultValue={pack.name}
+                id={`pack_${i}_id`}
+                name={`pack_${i}_id`}
+                defaultValue={row.id}
+                placeholder="e.g. festive-30"
+                pattern="[a-z0-9][a-z0-9\-]{0,39}"
+                title="Lowercase letters, digits and dashes"
+                onChange={(e) => setId(row.key, e.target.value.trim().toLowerCase())}
+                required
               />
             </div>
             <div className="flex flex-col gap-1">
-              <Label htmlFor={`pack_${pack.id}_credits`} className="text-xs">
+              <Label htmlFor={`pack_${i}_name`} className="text-xs">
+                Name
+              </Label>
+              <Input id={`pack_${i}_name`} name={`pack_${i}_name`} defaultValue={row.name} required />
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor={`pack_${i}_credits`} className="text-xs">
                 Credits
               </Label>
               <Input
-                id={`pack_${pack.id}_credits`}
-                name={`pack_${pack.id}_credits`}
+                id={`pack_${i}_credits`}
+                name={`pack_${i}_credits`}
                 type="number"
                 min={1}
-                defaultValue={pack.credits}
+                step={1}
+                defaultValue={row.credits}
+                required
               />
             </div>
             <div className="flex flex-col gap-1">
-              <Label htmlFor={`pack_${pack.id}_rupees`} className="text-xs">
+              <Label htmlFor={`pack_${i}_rupees`} className="text-xs">
                 Price (₹, excl. GST)
               </Label>
               <Input
-                id={`pack_${pack.id}_rupees`}
-                name={`pack_${pack.id}_rupees`}
+                id={`pack_${i}_rupees`}
+                name={`pack_${i}_rupees`}
+                inputMode="decimal"
+                defaultValue={row.pricePaise ? (row.pricePaise / 100).toFixed(2) : ""}
+                required
+              />
+            </div>
+            <div className="flex items-center gap-2 pb-1">
+              <label className="flex min-h-9 cursor-pointer items-center gap-1.5 text-xs">
+                <input
+                  type="radio"
+                  name="popularChoice"
+                  checked={!!row.id && popular === row.id}
+                  disabled={!row.id}
+                  onChange={() => setPopular(row.id)}
+                  className="size-4 accent-[var(--color-primary,#005BD6)]"
+                />
+                Highlight
+              </label>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => removeRow(row.key)}
+                disabled={rows.length <= 1}
+                aria-label={`Remove pack ${row.name || i + 1}`}
+              >
+                <XIcon />
+              </Button>
+            </div>
+          </div>
+        ))}
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="button" variant="outline" size="sm" onClick={addRow} disabled={rows.length >= 10}>
+            Add a pack
+          </Button>
+          {popular && (
+            <Button type="button" variant="outline" size="sm" onClick={() => setPopular("")}>
+              Clear highlight
+            </Button>
+          )}
+          <p className="text-xs text-muted-foreground">
+            Removing a row retires that pack from sale on save. Credits already bought are unaffected.
+          </p>
+        </div>
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-2 text-sm font-semibold">Monthly plans</legend>
+        {plans.map((plan) => (
+          <div key={plan.plan} className="grid items-end gap-3 sm:grid-cols-[0.8fr_1fr_1fr]">
+            <p className="pb-2 text-sm font-medium">{PLAN_NAMES[plan.plan] ?? plan.plan}</p>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor={`plan_${plan.plan}_credits`} className="text-xs">
+                Credits per month
+              </Label>
+              <Input
+                id={`plan_${plan.plan}_credits`}
+                name={`plan_${plan.plan}_credits`}
                 type="number"
-                step="0.01"
                 min={0}
-                defaultValue={(pack.pricePaise / 100).toFixed(2)}
+                step={1}
+                defaultValue={plan.monthlyCredits}
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor={`plan_${plan.plan}_rupees`} className="text-xs">
+                Price per month (₹, excl. GST)
+              </Label>
+              <Input
+                id={`plan_${plan.plan}_rupees`}
+                name={`plan_${plan.plan}_rupees`}
+                inputMode="decimal"
+                defaultValue={(plan.monthlyPricePaise / 100).toFixed(2)}
               />
             </div>
           </div>
         ))}
-      </div>
+      </fieldset>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1">
@@ -286,9 +398,7 @@ export function PricingForm({
           <Input
             id="escrowFeeRupees"
             name="escrowFeeRupees"
-            type="number"
-            step="0.01"
-            min={0}
+            inputMode="decimal"
             defaultValue={(escrowFeePaise / 100).toFixed(2)}
           />
         </div>
@@ -309,8 +419,9 @@ export function PricingForm({
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Rupees here become integer paise before they reach the API. Both the storefront and the next
-        checkout use the saved values, and the previous prices are kept in the audit log.
+        Rupees here become integer paise before they reach the API. The public pricing page, the
+        brand storefront and the next checkout all use the saved values at once; the previous prices
+        are kept in the audit log.
       </p>
 
       <Submit label="Save pricing" />

@@ -1,5 +1,5 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
-import { objectIdSchema, paginationSchema, type PaginationInput } from '@creefi/shared-types';
+import { PACK_ID_PATTERN, objectIdSchema, paginationSchema, type PaginationInput } from '@creefi/shared-types';
 import { z } from 'zod';
 import { requireAuth } from '../middleware/auth';
 import { requireRole } from '../middleware/rbac';
@@ -297,15 +297,24 @@ const pricingSchema = z
   .object({
     creditPacks: z
       .array(
-        z.object({
-          id: z.string().min(1).max(40),
-          name: z.string().min(1).max(60),
-          credits: z.number().int().min(1).max(10_000),
-          pricePaise: paiseField,
-        }),
+        z
+          .object({
+            id: z.string().regex(PACK_ID_PATTERN, 'lowercase letters, digits and dashes'),
+            name: z.string().trim().min(1).max(60),
+            credits: z.number().int().min(1).max(10_000),
+            pricePaise: paiseField.min(100, 'a pack must cost at least ₹1'),
+            popular: z.boolean().optional(),
+          })
+          .strict(),
       )
       .min(1)
       .max(10)
+      .refine((packs) => new Set(packs.map((p) => p.id)).size === packs.length, {
+        message: 'pack ids must be unique',
+      })
+      .refine((packs) => packs.filter((p) => p.popular).length <= 1, {
+        message: 'at most one pack can be highlighted',
+      })
       .optional(),
     plans: z
       .array(

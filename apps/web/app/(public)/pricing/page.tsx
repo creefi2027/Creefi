@@ -16,53 +16,17 @@ import { SectionHeading } from "@/components/brand/SectionHeading";
 import { NetworkBackdrop } from "@/components/brand/NetworkBackdrop";
 import { Reveal } from "@/components/brand/Reveal";
 import { getFeatures, type FeatureFlags } from "@/lib/features";
+import { getCatalogue, perCredit, rupees, type Catalogue } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
+
+// Prices are live (founder decision Q6): render per request, never from a cache.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Pricing",
   description:
     "Credit packs and monthly plans for brands. Creators pay nothing, ever. No commission on any deal.",
 };
-
-/*
- * Public pricing is deliberately static.
- *
- * The live catalogue sits behind a brand-authenticated endpoint, and the
- * signed-in storefront at /client/credits reads it. Fetching it here would mean
- * either exposing an admin-editable document to anonymous callers or rendering
- * a price that disagrees with checkout. These figures are the launch prices; the
- * signed-in page is always authoritative.
- */
-const PACKS = [
-  {
-    name: "Starter",
-    credits: 10,
-    price: "₹1,178.82",
-    base: "₹999 + 18% GST",
-    perks: ["10 proposals", "Full directory access", "Masked chat on every accept"],
-  },
-  {
-    name: "Growth",
-    credits: 50,
-    price: "₹4,718.82",
-    base: "₹3,999 + 18% GST",
-    perks: ["50 proposals", "Advanced filters", "Priority support"],
-    popular: true,
-  },
-  {
-    name: "Scale",
-    credits: 150,
-    price: "₹11,798.82",
-    base: "₹9,999 + 18% GST",
-    perks: ["150 proposals", "Advanced filters", "Featured placements"],
-  },
-];
-
-const PLANS = [
-  { name: "Starter", credits: 15, price: "₹1,532.82", base: "₹1,299 + GST" },
-  { name: "Growth", credits: 60, price: "₹5,308.82", base: "₹4,499 + GST" },
-  { name: "Scale", credits: 200, price: "₹14,158.82", base: "₹11,999 + GST" },
-];
 
 /** When a credit leaves the wallet depends on the protected-credits switch. */
 function chargeRule(flags: FeatureFlags): string {
@@ -89,7 +53,7 @@ const WHAT_WE_DONT = [
   "A charge to see a creator's masked profile",
 ];
 
-function faq(flags: FeatureFlags) {
+function faq(flags: FeatureFlags, catalogue: Catalogue | null) {
   return [
     {
       q: "What happens to my credit if the creator declines?",
@@ -103,7 +67,7 @@ function faq(flags: FeatureFlags) {
     },
     {
       q: "Is GST included in the prices shown?",
-      a: "The large figure includes 18% GST; the smaller line shows the base price. A GST invoice is issued automatically for every payment and appears in your credits page.",
+      a: `The large figure includes ${catalogue?.gstRate ?? 18}% GST; the smaller line shows the base price. A GST invoice is issued automatically for every payment and appears in your credits page.`,
     },
     {
       q: "Do creators ever pay?",
@@ -111,7 +75,7 @@ function faq(flags: FeatureFlags) {
     },
     {
       q: "Can I pay a creator through Creefi?",
-      a: "Optionally. Escrow is opt-in for both sides and carries a flat convenience fee that does not scale with the deal. Most deals settle off-platform, and the model assumes that.",
+      a: `Optionally. Escrow is opt-in for both sides and carries a flat convenience fee${catalogue ? ` of ${rupees(catalogue.escrowFeePaise)} + GST` : ""} that does not scale with the deal. Most deals settle off-platform, and the model assumes that.`,
     },
   ];
 }
@@ -128,7 +92,10 @@ const BTN_SECONDARY = cn(
 );
 
 export default async function PricingPage() {
-  const flags = await getFeatures();
+  const [flags, catalogue] = await Promise.all([getFeatures(), getCatalogue()]);
+  const packs = catalogue?.packs ?? [];
+  const plans = catalogue?.plans ?? [];
+  const gst = catalogue?.gstRate ?? 18;
 
   return (
     <div className="bg-mist flex min-h-screen flex-col">
@@ -152,8 +119,14 @@ export default async function PricingPage() {
               lead="No subscription needed. Buy what you need, when you need it."
             />
 
-            <ul className="mt-12 grid gap-6 md:grid-cols-3 md:items-stretch">
-              {PACKS.map((pack, index) => {
+            {!catalogue && <PricesUnavailable />}
+            <ul
+              className={cn(
+                "mt-12 grid gap-6 md:grid-cols-2 md:items-stretch",
+                packs.length >= 4 ? "xl:grid-cols-4" : "lg:grid-cols-3",
+              )}
+            >
+              {packs.map((pack, index) => {
                 const card = (
                   <article
                     className="glass glass-sheen flex h-full flex-col gap-6 rounded-3xl p-6 sm:p-7"
@@ -165,9 +138,11 @@ export default async function PricingPage() {
                       </div>
                       <div className="flex flex-col gap-1">
                         <span className="font-number text-4xl font-bold tracking-tight text-[#0A1838]">
-                          {pack.price}
+                          {rupees(pack.totalPaise)}
                         </span>
-                        <span className="font-number text-xs text-[#33476E]">{pack.base}</span>
+                        <span className="font-number text-xs text-[#33476E]">
+                          {rupees(pack.pricePaise)} + {gst}% GST · {perCredit(pack.pricePaise, pack.credits)}/credit
+                        </span>
                       </div>
                       <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[#EAF3FF] px-3 py-1.5 text-sm font-semibold text-[#003C8E] ring-1 ring-inset ring-[#CCE1FE]">
                         <CoinsIcon className="size-4 text-[#005BD6]" aria-hidden />
@@ -195,7 +170,7 @@ export default async function PricingPage() {
                 return (
                   <Reveal
                     as="li"
-                    key={pack.name}
+                    key={pack.id}
                     delay={Math.min(index * 0.06, 0.36)}
                   >
                     {pack.popular ? (
@@ -234,9 +209,10 @@ export default async function PricingPage() {
               lead="Credits arrive each cycle and stack with any you already hold."
             />
 
+            {!catalogue && <PricesUnavailable />}
             <ul className="mt-12 grid gap-6 md:grid-cols-3">
-              {PLANS.map((plan, index) => (
-                <Reveal as="li" key={plan.name} delay={Math.min(index * 0.06, 0.36)}>
+              {plans.map((plan, index) => (
+                <Reveal as="li" key={plan.plan} delay={Math.min(index * 0.06, 0.36)}>
                   <article className="glass glass-sheen flex h-full flex-col gap-6 rounded-3xl p-6 sm:p-7">
                     <header className="flex flex-col gap-4">
                       <div className="flex items-center gap-3">
@@ -247,16 +223,16 @@ export default async function PricingPage() {
                       </div>
                       <div className="flex flex-col gap-1">
                         <span className="font-number text-3xl font-bold tracking-tight text-[#0A1838]">
-                          {plan.price}
+                          {rupees(plan.totalPaise)}
                         </span>
                         <span className="text-xs text-[#33476E]">
-                          <span className="font-number">{plan.base}</span> per month
+                          <span className="font-number">{rupees(plan.monthlyPricePaise)} + GST</span> per month
                         </span>
                       </div>
                       <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[#EAF3FF] px-3 py-1.5 text-sm font-semibold text-[#003C8E] ring-1 ring-inset ring-[#CCE1FE]">
                         <CoinsIcon className="size-4 text-[#005BD6]" aria-hidden />
                         <span>
-                          <span className="font-number">{plan.credits} credits</span> monthly
+                          <span className="font-number">{plan.monthlyCredits} credits</span> monthly
                         </span>
                       </span>
                     </header>
@@ -340,7 +316,7 @@ export default async function PricingPage() {
             <Reveal delay={0.06}>
               <div className="glass mt-10 rounded-3xl px-5 py-2 sm:px-8">
                 <Accordion type="single" collapsible>
-                  {faq(flags).map((item) => (
+                  {faq(flags, catalogue).map((item) => (
                     <AccordionItem key={item.q} value={item.q} className="border-[#D6E4FA]">
                       <AccordionTrigger className="min-h-11 py-4 text-left font-heading text-base font-semibold text-[#0A1838] hover:no-underline hover:text-[#005BD6]">
                         {item.q}
@@ -369,5 +345,14 @@ export default async function PricingPage() {
 
       <Footer />
     </div>
+  );
+}
+
+function PricesUnavailable() {
+  return (
+    <p role="status" className="glass mx-auto mt-10 max-w-xl rounded-2xl p-5 text-center text-sm text-[#33476E]">
+      Live prices could not be loaded just now. Refresh in a moment, or sign in to see the
+      checkout price.
+    </p>
   );
 }

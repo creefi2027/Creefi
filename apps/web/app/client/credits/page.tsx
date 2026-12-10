@@ -152,7 +152,7 @@ export default async function CreditsPage() {
               </AlertDescription>
             </Alert>
           ) : (
-            <div className="grid gap-5 md:grid-cols-3">
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
               {pricing.packs.map((pack) => (
                 <Card
                   key={pack.id}

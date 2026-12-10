@@ -6,8 +6,10 @@ import { type SubscriptionPlan } from './enums';
  * Every amount is integer paise. Rupee floats do not survive arithmetic: 0.1 +
  * 0.2 is not 0.3, and a payment path is the last place to discover that.
  *
- * These are the seed values. Admin-editable pricing lands in Sprint 7; when it
- * does, the API must read the stored config and these become defaults only.
+ * SEED VALUES ONLY (founder decision Q6, 2026-12-11). The live catalogue is the
+ * PricingConfig document, edited by the platform owner through
+ * PATCH /api/admin/pricing (audited). The API seeds it from these on first run
+ * and reads only the stored document after that; no page may hardcode a price.
  */
 export declare const GST_RATE_PERCENT = 18;
 export interface CreditPack {
@@ -20,7 +22,13 @@ export interface CreditPack {
     popular?: boolean;
 }
 export declare const CREDIT_PACKS: readonly CreditPack[];
-export declare const creditPackIdSchema: z.ZodEnum<["starter", "growth", "scale"]>;
+/**
+ * A pack id's shape only. Whether the pack exists is decided against the LIVE
+ * catalogue (PricingConfig) at checkout — admins add and retire packs without a
+ * deploy (founder decision Q6), so a compiled-in enum would refuse real packs.
+ */
+export declare const PACK_ID_PATTERN: RegExp;
+export declare const creditPackIdSchema: z.ZodString;
 export declare const findCreditPack: (id: string) => CreditPack | undefined;
 export interface PlanDefinition {
     plan: SubscriptionPlan;

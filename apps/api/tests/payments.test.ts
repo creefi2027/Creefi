@@ -1,9 +1,9 @@
 import crypto from 'node:crypto';
-import type { Express } from 'express';
+import type { Server } from 'node:http';
 import request from 'supertest';
 import { beforeAll, afterAll, beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { CREDIT_PACKS, ESCROW_FEE_PAISE, withGst } from '@creefi/shared-types';
-import { clearDb, startTestDb, stopTestDb, stubEnv, useLegacyV1Flags } from './setup';
+import { clearDb, startTestDb, stopTestDb, stubEnv, useLegacyV1Flags, serveLocal } from './setup';
 import { makeBrand, makeCreator, type TestActor } from './helpers';
 
 /**
@@ -14,7 +14,7 @@ import { makeBrand, makeCreator, type TestActor } from './helpers';
  * Razorpay's API.
  */
 
-let app: Express;
+let app: Server;
 let brand: TestActor;
 let creator: TestActor;
 
@@ -61,7 +61,7 @@ beforeAll(async () => {
   ({ Proposal } = await import('../src/models/Proposal'));
   gateway = await import('../src/services/payments/gateway');
   const { createApp } = await import('../src/app');
-  app = createApp();
+  app = await serveLocal(createApp());
 });
 
 afterAll(async () => {
@@ -99,9 +99,9 @@ describe('pricing', () => {
     const growth = CREDIT_PACKS.find((p) => p.id === 'growth')!;
     const quote = withGst(growth.pricePaise);
 
-    expect(growth.pricePaise).toBe(399_900);
-    expect(quote.gstPaise).toBe(71_982);
-    expect(quote.totalPaise).toBe(471_882);
+    expect(growth.pricePaise).toBe(79_900);
+    expect(quote.gstPaise).toBe(14_382);
+    expect(quote.totalPaise).toBe(94_282);
     expect(Number.isInteger(quote.totalPaise)).toBe(true);
   });
 
@@ -109,10 +109,10 @@ describe('pricing', () => {
     expect(() => withGst(100.5)).toThrow(RangeError);
   });
 
-  it('serves the catalogue so the UI never hardcodes a price', async () => {
-    const res = await request(app).get('/api/pricing').set('Authorization', brand.auth);
+  it('serves the catalogue publicly so no page hardcodes a price (Q6)', async () => {
+    const res = await request(app).get('/api/pricing');
     expect(res.status).toBe(200);
-    expect(res.body.packs).toHaveLength(3);
+    expect(res.body.packs).toHaveLength(4);
     expect(res.body.escrowFeePaise).toBe(ESCROW_FEE_PAISE);
   });
 });
@@ -124,7 +124,7 @@ describe('credit pack checkout', () => {
     const res = await buy('growth');
 
     expect(res.status).toBe(201);
-    expect(res.body.amountPaise).toBe(471_882);
+    expect(res.body.amountPaise).toBe(94_282);
     expect(res.body.keyId).toBe('rzp_test_key');
     // The secret must never appear in a response.
     expect(JSON.stringify(res.body)).not.toContain('rzp_test_secret');
@@ -137,7 +137,7 @@ describe('credit pack checkout', () => {
       .send({ packId: 'growth', amountPaise: 1, pricePaise: 1 });
 
     expect(res.status).toBe(201);
-    expect(res.body.amountPaise).toBe(471_882);
+    expect(res.body.amountPaise).toBe(94_282);
   });
 
   it('rejects an unknown pack', async () => {
@@ -178,7 +178,7 @@ describe('signature verification — Section 6.7 rule 1', () => {
     const res = await confirm(order.body.razorpayOrderId);
 
     expect(res.status).toBe(200);
-    expect(res.body.creditsAdded).toBe(10);
+    expect(res.body.creditsAdded).toBe(5);
   });
 
   it('refuses to let one brand confirm another brand’s order', async () => {
@@ -233,12 +233,12 @@ describe('idempotent fulfilment — Section 6.7 rule 2', () => {
     const first = await confirm(id);
     const second = await confirm(id);
 
-    expect(first.body.creditsAdded).toBe(50);
+    expect(first.body.creditsAdded).toBe(20);
     expect(second.body.alreadyFulfilled).toBe(true);
     expect(second.body.creditsAdded).toBe(0);
 
     const wallet = await CreditWallet.findOne({ brandId: brand.profileId });
-    expect(wallet!.balance).toBe(50);
+    expect(wallet!.balance).toBe(20);
     expect(wallet!.transactions.filter((t) => t.type === 'purchase')).toHaveLength(1);
   });
 
@@ -261,7 +261,7 @@ describe('idempotent fulfilment — Section 6.7 rule 2', () => {
     expect(hook.status).toBe(200);
 
     const wallet = await CreditWallet.findOne({ brandId: brand.profileId });
-    expect(wallet!.balance).toBe(10);
+    expect(wallet!.balance).toBe(5);
   });
 
   it('holds under five concurrent deliveries of the same event', async () => {
@@ -274,7 +274,7 @@ describe('idempotent fulfilment — Section 6.7 rule 2', () => {
     expect(credited).toHaveLength(1);
 
     const wallet = await CreditWallet.findOne({ brandId: brand.profileId });
-    expect(wallet!.balance).toBe(50);
+    expect(wallet!.balance).toBe(20);
   });
 
   it('issues exactly one invoice per payment', async () => {
@@ -317,7 +317,7 @@ describe('GST invoicing', () => {
     await confirm(order.body.razorpayOrderId);
 
     const invoice = await Invoice.findOne({});
-    expect(invoice!.totalPaise).toBe(471_882);
+    expect(invoice!.totalPaise).toBe(94_282);
     expect(invoice!.subtotalPaise + invoice!.gstPaise).toBe(invoice!.totalPaise);
     expect(invoice!.gstRate).toBe(18);
   });
@@ -364,7 +364,7 @@ describe('subscription checkout', () => {
     expect(subscription!.status).toBe('active');
 
     const wallet = await CreditWallet.findOne({ brandId: brand.profileId });
-    expect(wallet!.balance).toBe(60);
+    expect(wallet!.balance).toBe(75);
   });
 
   it('rejects an unknown plan', async () => {

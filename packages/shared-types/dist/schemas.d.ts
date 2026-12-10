@@ -360,11 +360,11 @@ export type SocialConnectInput = z.infer<typeof socialConnectSchema>;
  * client-chosen price (CLAUDE.md Section 6.7).
  */
 export declare const purchaseCreditsSchema: z.ZodObject<{
-    packId: z.ZodEnum<["starter", "growth", "scale"]>;
+    packId: z.ZodString;
 }, "strip", z.ZodTypeAny, {
-    packId: "starter" | "growth" | "scale";
+    packId: string;
 }, {
-    packId: "starter" | "growth" | "scale";
+    packId: string;
 }>;
 export declare const subscriptionCheckoutSchema: z.ZodObject<{
     plan: z.ZodEnum<["starter", "growth", "scale"]>;

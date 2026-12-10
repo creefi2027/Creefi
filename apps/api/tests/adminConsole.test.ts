@@ -1,7 +1,7 @@
-import type { Express } from 'express';
+import type { Server } from 'node:http';
 import request from 'supertest';
 import { beforeAll, afterAll, beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
-import { clearDb, startTestDb, stopTestDb, stubEnv, useLegacyV1Flags } from './setup';
+import { clearDb, startTestDb, stopTestDb, stubEnv, useLegacyV1Flags, serveLocal } from './setup';
 import { makeAdmin, makeBrand, makeCreator, type TestActor } from './helpers';
 
 /**
@@ -9,7 +9,7 @@ import { makeAdmin, makeBrand, makeCreator, type TestActor } from './helpers';
  * full audit log, pricing config, credit ledger view.
  */
 
-let app: Express;
+let app: Server;
 let admin: TestActor;
 let brand: TestActor;
 let creator: TestActor;
@@ -30,7 +30,7 @@ beforeAll(async () => {
   ({ AuditLog } = await import('../src/models/AuditLog'));
   gateway = await import('../src/services/payments/gateway');
   const { createApp } = await import('../src/app');
-  app = createApp();
+  app = await serveLocal(createApp());
 });
 
 afterAll(async () => {
@@ -184,7 +184,7 @@ describe('pricing config', () => {
     const res = await request(app).get('/api/admin/pricing').set('Authorization', admin.auth);
 
     expect(res.status).toBe(200);
-    expect(res.body.creditPacks).toHaveLength(3);
+    expect(res.body.creditPacks).toHaveLength(4);
     expect(res.body.gstRatePercent).toBe(18);
     expect(await PricingConfig.countDocuments({})).toBe(1);
   });
@@ -194,7 +194,7 @@ describe('pricing config', () => {
       .post('/api/credits/purchase')
       .set('Authorization', brand.auth)
       .send({ packId: 'starter' });
-    expect(before.body.amountPaise).toBe(117_882); // 99900 + 18%
+    expect(before.body.amountPaise).toBe(35_282); // 29900 + 18%
 
     await request(app)
       .patch('/api/admin/pricing')
@@ -208,8 +208,61 @@ describe('pricing config', () => {
       .set('Authorization', brand.auth)
       .send({ packId: 'starter' });
 
-    // 50000 + 18% = 59000. The compiled-in constant would still say 117882.
+    // 50000 + 18% = 59000. The compiled-in constant would still say 35282.
     expect(after.body.amountPaise).toBe(59_000);
+  });
+
+  it('sells a pack the admin added, and stops selling one it removed', async () => {
+    const add = await request(app)
+      .patch('/api/admin/pricing')
+      .set('Authorization', admin.auth)
+      .send({
+        creditPacks: [
+          { id: 'starter', name: 'Starter', credits: 5, pricePaise: 29_900 },
+          { id: 'festive-30', name: 'Festive', credits: 30, pricePaise: 99_900, popular: true },
+        ],
+      });
+    expect(add.status).toBe(200);
+
+    const order = await request(app)
+      .post('/api/credits/purchase')
+      .set('Authorization', brand.auth)
+      .send({ packId: 'festive-30' });
+    expect(order.status).toBe(201);
+    expect(order.body.amountPaise).toBe(117_882);
+
+    const gone = await request(app)
+      .post('/api/credits/purchase')
+      .set('Authorization', brand.auth)
+      .send({ packId: 'growth' });
+    expect(gone.status).toBe(400);
+
+    const store = await request(app).get('/api/pricing');
+    expect(store.body.packs.map((p: { id: string }) => p.id)).toEqual(['starter', 'festive-30']);
+    expect(store.body.packs[1]).toMatchObject({ popular: true, perks: ['30 proposals', 'Full directory access'] });
+    expect(store.body.packs[0].popular).toBe(false);
+  });
+
+  it('refuses duplicate pack ids, two highlights and malformed ids', async () => {
+    const pack = (id: string, popular?: boolean) => ({
+      id,
+      name: 'X',
+      credits: 5,
+      pricePaise: 10_000,
+      ...(popular ? { popular } : {}),
+    });
+    for (const creditPacks of [
+      [pack('a'), pack('a')],
+      [pack('a', true), pack('b', true)],
+      [pack('Not Valid')],
+      [{ ...pack('a'), pricePaise: 0 }],
+    ]) {
+      const res = await request(app)
+        .patch('/api/admin/pricing')
+        .set('Authorization', admin.auth)
+        .send({ creditPacks });
+      expect(res.status).toBe(400);
+    }
   });
 
   it('changes the storefront at the same moment as the checkout', async () => {
@@ -235,7 +288,7 @@ describe('pricing config', () => {
       .set('Authorization', brand.auth)
       .send({ packId: 'starter' });
 
-    expect(order.body.amountPaise).toBe(104_895); // 99900 + 5%
+    expect(order.body.amountPaise).toBe(31_395); // 29900 + 5%
 
     const crypto = await import('node:crypto');
     const signature = crypto

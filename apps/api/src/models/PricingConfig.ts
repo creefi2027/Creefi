@@ -13,7 +13,7 @@ import { SUBSCRIPTION_PLANS } from '@creefi/shared-types';
  */
 export interface PricingConfigDoc extends Document<Types.ObjectId> {
   key: 'singleton';
-  creditPacks: Array<{ id: string; name: string; credits: number; pricePaise: number }>;
+  creditPacks: Array<{ id: string; name: string; credits: number; pricePaise: number; popular?: boolean }>;
   plans: Array<{ plan: string; monthlyCredits: number; monthlyPricePaise: number }>;
   escrowFeePaise: number;
   gstRatePercent: number;
@@ -38,6 +38,8 @@ const PricingConfigSchema = new Schema<PricingConfigDoc>(
             name: { type: String, required: true },
             credits: { type: Number, required: true, min: 1 },
             pricePaise: integerPaise,
+            // The storefront's highlighted pack; at most one (validated on PATCH).
+            popular: { type: Boolean },
           },
           { _id: false },
         ),

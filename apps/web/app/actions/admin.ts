@@ -89,9 +89,21 @@ export async function updateBoostConfigAction(
   }
 }
 
+/** "1,499.50" → 149950. Whole rupees and up to two decimals; no float maths. */
+function toPaise(input: string): number | null {
+  const clean = input.replace(/[,\s₹]/g, "");
+  const m = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(clean);
+  if (!m) return null;
+  return Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0"));
+}
+
+const MAX_PACKS = 10;
+
 /**
- * Pricing. Amounts are entered in rupees and converted to integer paise here —
- * the API rejects a fractional paise value outright (Section 6.7).
+ * Pricing — the platform owner's live catalogue (founder decision Q6).
+ * Amounts are entered in rupees and converted to integer paise here; the API
+ * rejects a fractional paise value outright (Section 6.7). The pack list is
+ * sent whole, so a row removed in the editor is a pack retired from sale.
  */
 export async function updatePricingAction(
   _prev: AdminState,
@@ -101,29 +113,53 @@ export async function updatePricingAction(
 
   const escrowRupees = String(formData.get("escrowFeeRupees") ?? "").trim();
   if (escrowRupees) {
-    const paise = Math.round(Number(escrowRupees) * 100);
-    if (!Number.isFinite(paise)) return { error: "Escrow fee must be a number." };
+    const paise = toPaise(escrowRupees);
+    if (paise === null) return { error: "Escrow fee must be an amount in rupees, e.g. 99 or 99.50." };
     body.escrowFeePaise = paise;
   }
 
   const gst = String(formData.get("gstRatePercent") ?? "").trim();
-  if (gst) body.gstRatePercent = Number(gst);
-
-  const packs: Array<{ id: string; name: string; credits: number; pricePaise: number }> = [];
-  for (const id of ["starter", "growth", "scale"]) {
-    const price = String(formData.get(`pack_${id}_rupees`) ?? "").trim();
-    const credits = String(formData.get(`pack_${id}_credits`) ?? "").trim();
-    const name = String(formData.get(`pack_${id}_name`) ?? "").trim();
-    if (price && credits && name) {
-      packs.push({
-        id,
-        name,
-        credits: Number(credits),
-        pricePaise: Math.round(Number(price) * 100),
-      });
-    }
+  if (gst) {
+    const rate = Number(gst);
+    if (!Number.isFinite(rate) || rate < 0 || rate > 100) return { error: "GST must be between 0 and 100." };
+    body.gstRatePercent = rate;
   }
-  if (packs.length > 0) body.creditPacks = packs;
+
+  const count = Math.min(Number(formData.get("packCount") ?? 0) || 0, MAX_PACKS);
+  const popular = String(formData.get("popularPack") ?? "");
+  const packs: Array<{ id: string; name: string; credits: number; pricePaise: number; popular?: boolean }> = [];
+  for (let i = 0; i < count; i += 1) {
+    const id = String(formData.get(`pack_${i}_id`) ?? "").trim().toLowerCase();
+    const name = String(formData.get(`pack_${i}_name`) ?? "").trim();
+    const credits = Number(formData.get(`pack_${i}_credits`) ?? 0);
+    const price = toPaise(String(formData.get(`pack_${i}_rupees`) ?? ""));
+    if (!id && !name) continue; // an empty new row is ignored, not an error
+    if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(id)) {
+      return { error: `Pack ${i + 1}: the id may use lowercase letters, digits and dashes only.` };
+    }
+    if (!name) return { error: `Pack ${i + 1}: give it a name.` };
+    if (!Number.isInteger(credits) || credits < 1) return { error: `Pack ${i + 1}: credits must be a whole number.` };
+    if (price === null || price < 100) return { error: `Pack ${i + 1}: enter a price of at least ₹1.` };
+    packs.push({ id, name, credits, pricePaise: price, ...(popular === id ? { popular: true } : {}) });
+  }
+  if (count > 0) {
+    if (packs.length === 0) return { error: "Keep at least one credit pack on sale." };
+    if (new Set(packs.map((p) => p.id)).size !== packs.length) return { error: "Two packs share an id." };
+    body.creditPacks = packs;
+  }
+
+  const plans: Array<{ plan: string; monthlyCredits: number; monthlyPricePaise: number }> = [];
+  for (const plan of ["starter", "growth", "scale"]) {
+    const credits = String(formData.get(`plan_${plan}_credits`) ?? "").trim();
+    const price = String(formData.get(`plan_${plan}_rupees`) ?? "").trim();
+    if (!credits && !price) continue;
+    const paise = toPaise(price);
+    if (!/^\d+$/.test(credits) || paise === null) {
+      return { error: `The ${plan} plan needs whole monthly credits and a price in rupees.` };
+    }
+    plans.push({ plan, monthlyCredits: Number(credits), monthlyPricePaise: paise });
+  }
+  if (plans.length > 0) body.plans = plans;
 
   if (Object.keys(body).length === 0) return { error: "Nothing to change." };
 
@@ -131,7 +167,8 @@ export async function updatePricingAction(
     await apiPatch("/admin/pricing", body);
     refresh();
     revalidatePath("/client/credits");
-    return { ok: true, message: "Pricing saved. New checkouts use it from now." };
+    revalidatePath("/pricing");
+    return { ok: true, message: "Pricing saved. The pricing page and the next checkout use it now." };
   } catch (err) {
     return toState(err, "Could not save pricing.");
   }
