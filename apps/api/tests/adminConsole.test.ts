@@ -1,7 +1,7 @@
 import type { Express } from 'express';
 import request from 'supertest';
 import { beforeAll, afterAll, beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
-import { clearDb, startTestDb, stopTestDb, stubEnv } from './setup';
+import { clearDb, startTestDb, stopTestDb, stubEnv, useLegacyV1Flags } from './setup';
 import { makeAdmin, makeBrand, makeCreator, type TestActor } from './helpers';
 
 /**
@@ -23,6 +23,7 @@ let orderCounter = 0;
 
 beforeAll(async () => {
   stubEnv();
+  useLegacyV1Flags(); // ledger fixtures use V1 spend-on-send; adopted path: protectedCredits.test.ts
   await startTestDb();
   ({ CreditWallet } = await import('../src/models/CreditWallet'));
   ({ PricingConfig } = await import('../src/models/PricingConfig'));

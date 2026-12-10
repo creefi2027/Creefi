@@ -5,9 +5,9 @@ export PORT=4000
 export NEXT_PUBLIC_API_URL="http://localhost:4000"
 export CORS_ORIGINS="http://localhost:3300"
 export ADMIN_SEED_EMAIL="admin@creefi.local"
-# V2 behaviour (proposed; founder adoption pending — docs/DECISIONS.md)
+# Adopted rules (founder decisions 2026-12-11, docs/DECISIONS.md)
 export FEATURE_PROTECTED_CREDITS=true
 export FEATURE_AUTO_SHARE=false
 export FEATURE_ESCROW=false
-export FEATURE_CREATOR_OUTREACH=false
+export FEATURE_CREATOR_OUTREACH=true
 export PROPOSAL_RESPONSE_WINDOW_HOURS=72

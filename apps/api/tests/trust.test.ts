@@ -3,7 +3,7 @@ import { Types } from 'mongoose';
 import request from 'supertest';
 import { beforeAll, afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_TIER_WEIGHTS } from '@creefi/shared-types';
-import { clearDb, startTestDb, stopTestDb, stubEnv } from './setup';
+import { clearDb, startTestDb, stopTestDb, stubEnv, useLegacyV1Flags } from './setup';
 import { makeAdmin, makeBrand, makeCreator, type TestActor } from './helpers';
 
 /**
@@ -23,6 +23,7 @@ let boostRanker: typeof import('../src/services/boostRanker');
 
 beforeAll(async () => {
   stubEnv();
+  useLegacyV1Flags(); // covers the V1 rollback paths; adopted defaults: protectedCredits.test.ts
   await startTestDb();
   ({ CreatorProfile } = await import('../src/models/CreatorProfile'));
   ({ VerificationRequest } = await import('../src/models/VerificationRequest'));

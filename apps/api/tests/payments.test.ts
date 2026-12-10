@@ -3,7 +3,7 @@ import type { Express } from 'express';
 import request from 'supertest';
 import { beforeAll, afterAll, beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { CREDIT_PACKS, ESCROW_FEE_PAISE, withGst } from '@creefi/shared-types';
-import { clearDb, startTestDb, stopTestDb, stubEnv } from './setup';
+import { clearDb, startTestDb, stopTestDb, stubEnv, useLegacyV1Flags } from './setup';
 import { makeBrand, makeCreator, type TestActor } from './helpers';
 
 /**
@@ -51,6 +51,7 @@ const signWebhook = (body: string) =>
 
 beforeAll(async () => {
   stubEnv();
+  useLegacyV1Flags(); // covers the V1 rollback paths; adopted defaults: protectedCredits.test.ts
   await startTestDb();
   ({ CreditWallet } = await import('../src/models/CreditWallet'));
   ({ PaymentOrder } = await import('../src/models/PaymentOrder'));

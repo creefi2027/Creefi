@@ -15,6 +15,17 @@ let replSet: MongoMemoryReplSet | undefined;
 
 /** Set before any module reads env() — the config module caches on first call. */
 export function stubEnv(): void {
+  // Suites share one process (singleFork): start every suite from the adopted
+  // flag defaults rather than whatever the previous suite left behind.
+  for (const k of [
+    'FEATURE_PROTECTED_CREDITS',
+    'FEATURE_AUTO_SHARE',
+    'FEATURE_ESCROW',
+    'FEATURE_CREATOR_OUTREACH',
+    'PROPOSAL_RESPONSE_WINDOW_HOURS',
+  ]) {
+    delete process.env[k];
+  }
   process.env.NODE_ENV = 'development';
   process.env.PORT = '4010';
   process.env.JWT_SECRET = 'test-secret-value-that-is-definitely-long-enough';
@@ -48,4 +59,17 @@ export async function stopTestDb(): Promise<void> {
 export async function clearDb(): Promise<void> {
   const { collections } = mongoose.connection;
   await Promise.all(Object.values(collections).map((c) => c.deleteMany({})));
+}
+
+/**
+ * Pin the pre-2026-12-11 (V1) rule set. The adopted defaults are protected
+ * credits on, auto-share off, escrow off (docs/DECISIONS.md, Q3/Q4); the old
+ * behaviour survives only as rollback switches, and the suites that cover those
+ * paths call this so they keep testing them explicitly.
+ */
+export function useLegacyV1Flags(): void {
+  process.env.FEATURE_PROTECTED_CREDITS = 'false';
+  process.env.FEATURE_AUTO_SHARE = 'true';
+  process.env.FEATURE_ESCROW = 'true';
+  process.env.FEATURE_CREATOR_OUTREACH = 'true';
 }

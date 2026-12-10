@@ -1,7 +1,7 @@
 import type { Express } from 'express';
 import request from 'supertest';
 import { beforeAll, afterAll, beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
-import { clearDb, startTestDb, stopTestDb, stubEnv } from './setup';
+import { clearDb, startTestDb, stopTestDb, stubEnv, useLegacyV1Flags } from './setup';
 import { makeCreator, type TestActor } from './helpers';
 import type { SocialAccountSnapshot } from '../src/services/socialProviders/types';
 
@@ -38,6 +38,7 @@ const connect = (platform: string, token: string) =>
 
 beforeAll(async () => {
   stubEnv();
+  useLegacyV1Flags(); // covers the V1 rollback paths; adopted defaults: protectedCredits.test.ts
   await startTestDb();
   ({ CreatorProfile } = await import('../src/models/CreatorProfile'));
   providers = await import('../src/services/socialProviders');

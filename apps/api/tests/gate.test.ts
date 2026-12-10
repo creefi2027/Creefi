@@ -1,7 +1,7 @@
 import type { Express } from 'express';
 import request from 'supertest';
 import { beforeAll, afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { clearDb, startTestDb, stopTestDb, stubEnv } from './setup';
+import { clearDb, startTestDb, stopTestDb, stubEnv, useLegacyV1Flags } from './setup';
 import { makeAdmin, makeBrand, makeCreator, type TestActor } from './helpers';
 
 /**
@@ -25,6 +25,7 @@ let ContactReveal: typeof import('../src/models/ContactReveal').ContactReveal;
 
 beforeAll(async () => {
   stubEnv();
+  useLegacyV1Flags(); // covers the V1 rollback paths; adopted defaults: protectedCredits.test.ts
   await startTestDb();
   ({ CreatorProfile } = await import('../src/models/CreatorProfile'));
   ({ CreditWallet } = await import('../src/models/CreditWallet'));
