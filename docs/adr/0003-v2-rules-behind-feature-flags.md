@@ -1,6 +1,6 @@
 # ADR-0003 — Ship V2 business rules behind flags that default to V1
 
-- **Status:** Accepted for engineering (implementation mechanism only) · **Date:** 2026-12-10
+- **Status:** Accepted for engineering 2026-12-10; **flag defaults switched to the adopted rules 2026-12-11** (old values remain rollback switches only) · **Date:** 2026-12-10
 - **Does not decide:** D02, D03, D07, D14 themselves — those remain founder decisions.
 
 ## Context

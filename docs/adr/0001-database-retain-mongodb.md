@@ -1,6 +1,6 @@
 # ADR-0001 — Database: retain MongoDB for the pilot
 
-- **Status:** Proposed (founder approval pending) · **Date:** 2026-12-10 · **Decision ref:** D08, conflict C1
+- **Status:** **Accepted** by founder 2026-12-11 (Q2: "keep MongoDB") · **Date:** 2026-12-10 · **Decision ref:** D08, conflict C1
 - **Supersedes:** nothing. If rejected, V2's PostgreSQL proposal needs its own migration ADR.
 
 ## Context

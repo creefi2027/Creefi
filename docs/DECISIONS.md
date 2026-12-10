@@ -53,3 +53,37 @@ No decision below is marked Approved by this; flipping a flag in staging/product
 | D08 | MongoDB retained (ADR-0001, proposed) | — |
 | D09 | R14 research: Next 14 is unsupported → upgrade proposed (backlog B10), needs sign-off | — |
 | D14 | Escrow creation can be switched off; existing deals still releasable | `FEATURE_ESCROW` |
+
+## Founder decisions — 2026-12-11
+Answers to PHASE0_REPORT §5. These are **Approved**; the code defaults now equal them.
+
+| Q / ID | Founder answer | Recorded as | Effect |
+|---|---|---|---|
+| Q1 | "continue" | Adopt the V2 plan as the working spec, rule by rule via ADRs | `CLAUDE.md` updated where an ADR supersedes it |
+| Q2 / D08 | "keep mongo db" | ADR-0001 **Accepted** | MongoDB stays; D08 (PostgreSQL) **rejected** |
+| Q3 / D02 | "charge when accepts but the credit remains locked" | ADR-0002 **Accepted**, amended by ADR-0006 | Reserve on send; consume only on acceptance (incl. brand accepting a counter); release on decline/withdraw/expiry |
+| Q4 / D07, D14 | "do what you recommend" | Auto-share **off**, escrow **off** at launch | `FEATURE_AUTO_SHARE=false`, `FEATURE_ESCROW=false` by default |
+| Q5 | repo `GrindX-Technologies/creefi` | Git initialised at the monorepo root; stray `apps/web/.git` moved to `.backups/` | Baseline pushed to `main` |
+| Q6 / D04 | "set prices as you like … super admin (the platform owner) can change it anytime live" | Seed catalogue below; live edits via Admin → Pricing (audited) | Public pricing page and checkout read the live config |
+| B10 / D09 | "always use latest next js version" | ADR-0005 **Accepted** | Web on latest stable Next.js |
+| C03 | "keep what's recommended" | ADR-0004 **Accepted** | Contact grants scoped to the brand–creator pair |
+| D03 | not asked | Creator outreach stays on, but only toward brands that opt in (mutual opt-in) | `BrandProfile.openToCreatorOutreach` |
+
+### Seed price catalogue (D04) — all prices + 18% GST, editable live
+| Credit pack | Credits | Price | Per credit |
+|---|---|---|---|
+| Starter | 5 | ₹299 | ₹59.80 |
+| Growth | 20 | ₹799 | ₹39.95 |
+| Pro | 50 | ₹1,499 | ₹29.98 |
+| Scale | 100 | ₹2,499 | ₹24.99 |
+
+| Monthly plan | Credits / month | Price | Per credit |
+|---|---|---|---|
+| Starter | 25 | ₹899 | ₹35.96 |
+| Growth | 75 | ₹1,999 | ₹26.65 |
+| Scale | 200 | ₹4,499 | ₹22.50 |
+
+Escrow convenience fee stays ₹99 (flat; escrow is off at launch). "Super admin" = the `admin` role, held only by the
+platform owner (GrindX); every price edit is audited with the full before and after.
+
+Still open (founder to clarify later): D01, D05 (credit expiry), D06, D10–D13, D15–D18, B09/B11 (counsel).

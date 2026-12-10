@@ -32,7 +32,8 @@ you find a conflict, stop and flag it rather than guessing which one wins.
 ## 1. ABSOLUTE RULES — NEVER VIOLATE
 
 ```
-1.  STACK IS FINAL. Next.js 14 (App Router) + Node.js/Express + TypeScript + MongoDB (Mongoose).
+1.  STACK IS FINAL. Next.js — latest stable release (App Router; ADR-0005) + Node.js/Express +
+    TypeScript + MongoDB (Mongoose; ADR-0001).
     No PostgreSQL. No Supabase. No Prisma. No SQLite. No MySQL. No exceptions.
 
 2.  BUILD IN SPRINT ORDER. Sprint 1 → 2 → ... → 8 (Section 8). Never start Sprint N+1
@@ -41,7 +42,7 @@ you find a conflict, stop and flag it rather than guessing which one wins.
 3.  THE CONFIDENTIALITY RULE IS ABOVE EVERY OTHER RULE IN THIS FILE.
     A creator's phone, email, exact social handle, and payout details are NEVER present in any
     API response to a brand-role caller unless a ContactReveal document exists with
-    status: "granted" for that exact (proposalId, creatorId) pair. See Section 2 in full before
+    status: "granted" for that exact (creatorId, brandId) pair (ADR-0004). See Section 2 in full before
     touching any creator-facing serializer, controller, or GraphQL/REST resolver.
 
 4.  NO PER-TRANSACTION COMMISSION LOGIC. Do not build any feature that takes a percentage of a
@@ -70,9 +71,12 @@ you find a conflict, stop and flag it rather than guessing which one wins.
 10. NO MOCK DATA IN PRODUCTION ROUTES. Every API route reads/writes real MongoDB collections.
     Seed scripts for local dev are fine and live in /apps/api/src/scripts/seed.ts only.
 
-11. CREDIT DEDUCTION MUST BE ATOMIC. Sending a proposal checks balance, deducts the credit, and
-    creates the Proposal document as a single MongoDB transaction (session). A brand must never
-    be able to send two proposals off one credit via a race condition.
+11. CREDIT MOVEMENT MUST BE ATOMIC. Sending a proposal checks balance, LOCKS (reserves) one credit
+    and creates the Proposal as a single MongoDB transaction (session). The credit is CHARGED
+    (consumed) only when the proposal is accepted — by the creator, or by the brand accepting the
+    creator's counteroffer — and RELEASED back to the brand on decline, withdrawal or expiry. Every
+    one of those transitions is its own guarded transaction (Section 6.3, ADR-0002/0006). A brand
+    must never be able to send two proposals off one credit via a race condition.
 
 12. TIER IS DERIVED, NEVER SELF-REPORTED. followerCount and tier come from the OAuth-synced
     social account data, recalculated on a schedule. A creator cannot manually set their own tier.
@@ -133,6 +137,8 @@ app.get('/api/creators/:id', requireAuth, async (req, res) => {
 - `ContactReveal.sharedFields` is an explicit array (e.g. `['phone']` or `['phone', 'email']`) —
   a creator can share a phone number without sharing email. Never a boolean "shared: true" that
   implies everything.
+- Auto-share is OFF at launch (`FEATURE_AUTO_SHARE=false`, founder Q4): contact moves only by an
+  explicit creator share, on every tier. The rule below applies if it is ever switched back on.
 - The auto-share toggle (`CreatorProfile.autoShareContact`) is only settable to `true` when
   `tier` is `nano` or `micro`. Reject the write with a 403 if a mid/macro/mega creator's profile
   update tries to set it — enforce this server-side, not just by hiding the toggle in the UI.
@@ -199,7 +205,9 @@ interface Proposal {
   brandId: ObjectId;
   creatorId: ObjectId;
   briefText: string;
-  status: 'sent' | 'accepted' | 'declined';
+  status: 'sent' | 'countered' | 'accepted' | 'declined' | 'withdrawn' | 'expired';
+  chargePath: 'reserve' | 'free' | 'spend'; // 'spend' = legacy V1 charge-on-send rows
+  expiresAt?: Date;              // DB-time deadline; a counter's validUntil while 'countered'
   creditSpent: number;           // always 1 at MVP, kept numeric for future variable pricing
   createdAt: Date;
   respondedAt?: Date;
@@ -388,7 +396,7 @@ creefi/
 ├── CLAUDE.md                    # this file
 ├── creefi-prd.pdf                # product spec — read before Sprint 1
 ├── apps/
-│   ├── web/                      # Next.js 14, App Router
+│   ├── web/                      # Next.js (latest stable), App Router
 │   │   └── app/
 │   │       ├── (public)/         # website: directory, sign-up, static pages
 │   │       ├── client/           # brand portal — requires role=brand
@@ -422,13 +430,20 @@ creefi/
 - `POST /api/subscriptions/checkout`
 - `POST /api/placements/feature` — paid featured placement purchase
 - `GET /api/contact-requests` — inbound creator-initiated requests addressed to this brand.
+- `POST /api/contact-requests/:id/decline` — brand closes a creator's outreach (re-locks the thread).
+- `POST /api/proposals/:id/withdraw` — releases the locked credit of a pending request.
+- `POST /api/proposals/:id/counter/accept|decline` — accept (consumes the credit, unlocks chat) or
+  decline (releases it) a creator's counteroffer (ADR-0006).
+- `GET/PATCH /api/brand/profile` — company details and `openToCreatorOutreach` (mutual opt-in, D03).
 - `GET/POST /api/chat/:threadType/:threadId/messages` — `threadType` is `proposal` or `contact-request`. 403 unless the thread is unlocked (Section 2: accepted proposal, or open ContactRequest) AND the requester is the brand party on that thread.
 
 **Creator (requireAuth + requireRole('creator')):**
 - `PATCH /api/profile` — categories (max 3, reject 4th), barterOpen, autoShareContact (403 if tier not in [nano, micro]).
 - `POST /api/social-accounts/connect` — OAuth flow, triggers tier recalculation (Section 6.1).
 - `GET /api/proposals/inbox`
-- `POST /api/proposals/:id/accept`, `POST /api/proposals/:id/decline`
+- `POST /api/proposals/:id/accept`, `POST /api/proposals/:id/decline`,
+  `POST /api/proposals/:id/counteroffer` (keeps the credit locked — ADR-0006)
+- `GET /api/brands` — brands that opted in to creator outreach (company, city, industry only).
 - `POST /api/proposals/:id/share-contact` — creates the ContactReveal document (Section 2).
 - `POST /api/contact-requests` — creator reaches outward to a brand (PRD 6.5b). Creates a `ContactRequest` with `status: 'open'`, which unlocks that thread's chat. Creates NO ContactReveal — reaching out is not revealing.
 - `POST /api/contact-requests/:id/share-contact` — creates a ContactReveal with `method: 'creator-initiated'` for an outward thread.
@@ -471,20 +486,22 @@ score = tierWeight[creator.tier]
 Weights come from the singleton `BoostConfig` document, admin-editable — never hardcode weights
 in the ranking query itself.
 
-**6.3 — Credit deduction** — must run inside a MongoDB session/transaction:
-```typescript
-const session = await mongoose.startSession();
-await session.withTransaction(async () => {
-  const wallet = await CreditWallet.findOne({ brandId }).session(session);
-  if (wallet.balance < 1) throw new InsufficientCreditsError();
-  wallet.balance -= 1;
-  wallet.transactions.push({ type: 'spend', amount: 1, createdAt: new Date() });
-  await wallet.save({ session });
-  await Proposal.create([{ brandId, creatorId, briefText, status: 'sent', creditSpent: 1 }], { session });
-});
+**6.3 — Protected credits** (`services/proposalLifecycle.ts`; ADR-0002, ADR-0006) — every step is
+one MongoDB transaction guarded on the state it expects, so of two racing transitions exactly one wins:
 ```
+send                 → wallet.balance −1, wallet.reserved +1, CreditReservation 'reserved', Proposal 'sent'
+creator accepts      → reservation 'consumed' (reserved −1), Proposal 'accepted', chat unlocks
+creator counters     → Proposal 'countered', reservation STAYS 'reserved', chat stays locked
+brand accepts counter→ reservation 'consumed', Proposal 'accepted', chat unlocks
+decline / withdraw / brand declines counter / deadline passes
+                     → reservation 'released' (reserved −1, balance +1)
+```
+Deadlines compare against the database clock (`$$NOW`). A brand may hold only one open (`sent` or
+`countered`) request per creator; a repeat request to a creator who already accepted one is free.
+Reconciliation invariant: `reserved == Σreserve − Σconsume − Σrelease`.
 
-**6.4 — Contact reveal on accept** — inside the `/accept` handler, after setting
+**6.4 — Contact reveal on accept** — OFF at launch (founder Q4). When `FEATURE_AUTO_SHARE` is on:
+inside the `/accept` handler, after setting
 `proposal.status = 'accepted'`: if `creator.autoShareContact === true`, immediately create a
 `ContactReveal` with `method: 'auto'`. Otherwise do nothing — the creator must call
 `/proposals/:id/share-contact` separately.
@@ -623,3 +640,23 @@ ADMIN_SEED_EMAIL=              # for the first admin account, local/staging only
   purged, not just flagged inactive.
 - Breach notification workflow stubbed out even before it's needed — better to have the hook
   and not need it than need it and not have it.
+
+---
+
+## 12. FOUNDER DECISIONS — 2026-12-11
+
+Recorded in `docs/DECISIONS.md` and ADR-0001…0006. Where this list and older text above disagree,
+this list wins.
+
+- **Q1** — the V2 plan is the working spec, adopted rule by rule through ADRs.
+- **Q2** — MongoDB stays (ADR-0001).
+- **Q3** — credits are locked on send and charged only on acceptance (ADR-0002, ADR-0006).
+- **Q4** — auto-share off, escrow off at launch (`FEATURE_AUTO_SHARE`, `FEATURE_ESCROW` default `false`).
+- **Q5** — git at the monorepo root: `github.com/GrindX-Technologies/creefi` (private).
+- **Q6** — prices are a live, admin-edited catalogue (`PricingConfig`, `PATCH /api/admin/pricing`,
+  audited). Code constants are seed values only; no page may hardcode a price.
+- **B10** — always the latest stable Next.js (ADR-0005).
+- **C03** — contact grants are scoped to the brand–creator pair (ADR-0004).
+- **Accounts (DPDP, Section 11)** — every role can export its data and delete its account;
+  deletion purges a creator's gated fields and closes their open requests.
+

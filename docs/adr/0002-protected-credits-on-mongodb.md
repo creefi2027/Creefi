@@ -1,6 +1,6 @@
 # ADR-0002 — Protected credits (reserve → consume / release)
 
-- **Status:** Proposed (founder approval pending) · **Date:** 2026-12-10 · **Decision ref:** D02, conflict C2
+- **Status:** **Accepted** by founder 2026-12-11 (Q3), amended by ADR-0006 (a counteroffer keeps the credit locked; only acceptance consumes it) · **Date:** 2026-12-10 · **Decision ref:** D02, conflict C2
 - **Supersedes if accepted:** V1 `CLAUDE.md` Section 6.3 and PRD 6.3 ("charged on send, regardless of outcome").
 - **Depends on:** ADR-0001.
 
