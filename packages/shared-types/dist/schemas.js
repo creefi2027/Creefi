@@ -1,0 +1,193 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.proposalListSchema = exports.createEscrowSchema = exports.paymentConfirmSchema = exports.subscriptionCheckoutSchema = exports.purchaseCreditsSchema = exports.postMessageSchema = exports.threadParamsSchema = exports.createContactRequestSchema = exports.shareContactSchema = exports.counterofferSchema = exports.idempotencyKeySchema = exports.proposalIdParamSchema = exports.createProposalSchema = exports.creatorContactUpdateSchema = exports.socialDisconnectSchema = exports.socialConnectSchema = exports.creatorProfileUpdateSchema = exports.creatorSearchSchema = exports.loginSchema = exports.signupSchema = exports.inboxListSchema = exports.paginationSchema = exports.objectIdSchema = void 0;
+const zod_1 = require("zod");
+const pricing_1 = require("./pricing");
+const enums_1 = require("./enums");
+/** A 24-char hex Mongo ObjectId, validated before it ever reaches Mongoose. */
+exports.objectIdSchema = zod_1.z
+    .string()
+    .regex(/^[0-9a-fA-F]{24}$/, 'must be a valid ObjectId');
+exports.paginationSchema = zod_1.z.object({
+    page: zod_1.z.coerce.number().int().min(1).default(1),
+    limit: zod_1.z.coerce.number().int().min(1).max(100).default(20),
+});
+exports.inboxListSchema = exports.paginationSchema.extend({
+    status: enums_1.proposalStatusSchema.optional(),
+});
+/* ---------------------------------------------------------------- auth ---- */
+const passwordSchema = zod_1.z
+    .string()
+    .min(10, 'password must be at least 10 characters')
+    .max(200, 'password must be at most 200 characters');
+/**
+ * DPDP Act 2023 (CLAUDE.md Section 11): consent is captured at signup as a
+ * stored record, purpose-limited to matchmaking. A signup without explicit
+ * consent is rejected — the checkbox is not decorative.
+ */
+const consentField = zod_1.z.literal(true, {
+    errorMap: () => ({ message: 'consent to matchmaking is required to create an account' }),
+});
+const signupBase = {
+    email: zod_1.z.string().email().toLowerCase().trim(),
+    password: passwordSchema,
+    consentToMatchmaking: consentField,
+};
+/**
+ * Role is the discriminant, and 'admin' is absent from both branches by
+ * construction — admin accounts are seeded, never self-registered.
+ */
+exports.signupSchema = zod_1.z.discriminatedUnion('role', [
+    zod_1.z.object({
+        ...signupBase,
+        role: zod_1.z.literal('creator'),
+        displayName: zod_1.z.string().min(2).max(80).trim(),
+    }),
+    zod_1.z.object({
+        ...signupBase,
+        role: zod_1.z.literal('brand'),
+        companyName: zod_1.z.string().min(2).max(160).trim(),
+        city: zod_1.z.string().min(2).max(80).trim(),
+        industryCategory: zod_1.z.string().min(2).max(80).trim(),
+    }),
+]);
+exports.loginSchema = zod_1.z.object({
+    email: zod_1.z.string().email().toLowerCase().trim(),
+    password: zod_1.z.string().min(1, 'password is required'),
+});
+/* ------------------------------------------------------------- creators ---- */
+/** Query strings only ever carry text, so booleans arrive as "true"/"false". */
+const queryBool = zod_1.z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional();
+exports.creatorSearchSchema = exports.paginationSchema.extend({
+    q: zod_1.z.string().trim().max(120).optional(),
+    tier: enums_1.tierSchema.optional(),
+    category: enums_1.categorySchema.optional(),
+    city: zod_1.z.string().trim().max(80).optional(),
+    barterOpen: queryBool,
+    verifiedOnly: queryBool,
+    sort: enums_1.creatorSortSchema.default('relevance'),
+});
+/**
+ * Creator profile update. Note what is absent and must stay absent: tier,
+ * followerCount, engagementRate, verifiedBadge, and every contact field.
+ * Those are either OAuth-derived (CLAUDE.md Rule 12) or admin-controlled.
+ * `.strict()` makes an attempt to send them a 400 rather than a silent no-op.
+ */
+exports.creatorProfileUpdateSchema = zod_1.z
+    .object({
+    displayName: zod_1.z.string().min(2).max(80).trim().optional(),
+    bio: zod_1.z.string().max(600).trim().optional(),
+    categories: zod_1.z
+        .array(enums_1.categorySchema)
+        .max(enums_1.MAX_CATEGORIES_PER_CREATOR, `at most ${enums_1.MAX_CATEGORIES_PER_CREATOR} categories`)
+        .refine((c) => new Set(c).size === c.length, 'categories must be unique')
+        .optional(),
+    barterOpen: zod_1.z.boolean().optional(),
+    autoShareContact: zod_1.z.boolean().optional(),
+    portfolioUrls: zod_1.z.array(zod_1.z.string().url()).max(12).optional(),
+    city: zod_1.z.string().max(80).trim().optional(),
+})
+    .strict();
+/**
+ * OAuth connect. The client sends only the authorization code it received from
+ * the provider — never a follower count, never a handle. Both are read from the
+ * provider's API server-side, which is what makes the tier non-self-reported
+ * (Rule 12).
+ */
+exports.socialConnectSchema = zod_1.z.object({
+    platform: enums_1.socialPlatformSchema,
+    code: zod_1.z.string().min(10, 'authorization code is required').max(2048),
+    redirectUri: zod_1.z.string().url(),
+});
+exports.socialDisconnectSchema = zod_1.z.object({ platform: enums_1.socialPlatformSchema });
+/** Gated fields live on their own route so they can never ride in on a profile PATCH. */
+exports.creatorContactUpdateSchema = zod_1.z
+    .object({
+    phone: zod_1.z.string().regex(/^\+?[0-9\s-]{7,20}$/, 'invalid phone number').optional(),
+    email: zod_1.z.string().email().optional(),
+})
+    .strict();
+/* ------------------------------------------------------------ proposals ---- */
+exports.createProposalSchema = zod_1.z.object({
+    creatorId: exports.objectIdSchema,
+    briefText: zod_1.z.string().min(20, 'brief must be at least 20 characters').max(2000).trim(),
+});
+exports.proposalIdParamSchema = zod_1.z.object({ id: exports.objectIdSchema });
+/** Idempotency-Key header for POST /api/proposals (V2 Section 12). */
+exports.idempotencyKeySchema = zod_1.z
+    .string()
+    .min(8, 'Idempotency-Key must be at least 8 characters')
+    .max(128)
+    .regex(/^[A-Za-z0-9_-]+$/, 'Idempotency-Key may contain letters, digits, - and _ only');
+/**
+ * A valid counteroffer — V2 Section 2.3: "a specific revision of
+ * price/compensation, deliverables and timing, with expiry and an explicit
+ * intent to discuss. No placeholder responses or text-only spam."
+ * It consumes the reserved credit, so every part is mandatory and structured.
+ */
+exports.counterofferSchema = zod_1.z
+    .object({
+    compensationType: zod_1.z.enum(['cash', 'barter', 'hybrid']),
+    cashPaise: zod_1.z.number().int().positive().max(1_000_000_000).optional(),
+    barterDescription: zod_1.z.string().trim().min(10).max(500).optional(),
+    deliverables: zod_1.z.string().trim().min(10, 'describe the deliverables').max(1000),
+    deliveryDays: zod_1.z.number().int().min(1).max(365),
+    validDays: zod_1.z.number().int().min(1).max(30),
+    message: zod_1.z.string().trim().min(20, 'say what you want to discuss').max(2000),
+})
+    .strict()
+    .superRefine((v, ctx) => {
+    if (v.compensationType !== 'barter' && v.cashPaise === undefined) {
+        ctx.addIssue({ code: 'custom', path: ['cashPaise'], message: 'cash amount is required' });
+    }
+    if (v.compensationType !== 'cash' && v.barterDescription === undefined) {
+        ctx.addIssue({
+            code: 'custom',
+            path: ['barterDescription'],
+            message: 'describe the barter value',
+        });
+    }
+});
+/* ------------------------------------------------------ contact control ---- */
+exports.shareContactSchema = zod_1.z.object({
+    sharedFields: zod_1.z
+        .array(enums_1.shareableContactFieldSchema)
+        .min(1, 'share at least one field')
+        .refine((f) => new Set(f).size === f.length, 'fields must be unique'),
+});
+exports.createContactRequestSchema = zod_1.z.object({
+    brandId: exports.objectIdSchema,
+    messageText: zod_1.z.string().min(10).max(2000).trim(),
+});
+/* ------------------------------------------------------------------ chat ---- */
+exports.threadParamsSchema = zod_1.z.object({
+    threadType: enums_1.threadTypeSchema,
+    threadId: exports.objectIdSchema,
+});
+exports.postMessageSchema = zod_1.z.object({
+    text: zod_1.z.string().min(1).max(4000).trim(),
+});
+/* -------------------------------------------------------------- payments ---- */
+/**
+ * The client names a pack, never a price. A client-supplied amount is a
+ * client-chosen price (CLAUDE.md Section 6.7).
+ */
+exports.purchaseCreditsSchema = zod_1.z.object({ packId: pricing_1.creditPackIdSchema });
+exports.subscriptionCheckoutSchema = zod_1.z.object({ plan: pricing_1.planSchema });
+/** Razorpay's client-side handler returns these three; all are verified server-side. */
+exports.paymentConfirmSchema = zod_1.z.object({
+    razorpayOrderId: zod_1.z.string().min(1),
+    razorpayPaymentId: zod_1.z.string().min(1),
+    razorpaySignature: zod_1.z.string().min(1),
+});
+exports.createEscrowSchema = zod_1.z.object({
+    proposalId: exports.objectIdSchema,
+    amountPaise: zod_1.z.number().int().positive().max(100_000_000),
+});
+exports.proposalListSchema = exports.paginationSchema.extend({
+    status: enums_1.proposalStatusSchema.optional(),
+});
+//# sourceMappingURL=schemas.js.map

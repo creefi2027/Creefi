@@ -1,0 +1,19 @@
+# TEMPLATE — not executed in this environment.
+[Unit]
+Description=Creefi API
+After=network-online.target
+
+[Service]
+Type=simple
+User=creefi
+WorkingDirectory=/srv/creefi/current/apps/api
+EnvironmentFile=/etc/creefi/api.env
+ExecStart=/usr/bin/node dist/server.js
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

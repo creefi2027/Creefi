@@ -1,0 +1,1517 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+/*
+ * shadcn's keyframes and data-state variants. Imported by path because the
+ * package does not expose this file under the "style" export condition, so the
+ * bare "shadcn/tailwind.css" specifier the CLI writes cannot resolve. Path is
+ * relative to the hoisted workspace root.
+ */
+@import "../../../node_modules/shadcn/dist/tailwind.css";
+
+/**
+ * Creefi design tokens.
+ *
+ * White-first by design: the product asks brands to trust it with budgets and
+ * creators with personal data, and a bright, plain surface reads as more
+ * trustworthy than a dark one. Brand colour carries action and emphasis, never
+ * a full-page wash.
+ *
+ * Brand values come from creefi-brand-guidelines.html via CLAUDE.md Section 7
+ * and are not reinterpreted here.
+ */
+:root {
+  /* v4 (founder direction, 2026-12-10): one disciplined sans for headings and
+     UI. Space Grotesk now carries the wordmark only (.font-wordmark). See
+     docs/DECISIONS.md — this deviates from CLAUDE.md §7 until §7 is updated. */
+  --font-heading: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-numeric: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-wordmark: var(--font-space-grotesk), sans-serif;
+
+  --creefi-deep: #012aa6;
+  --creefi-blue: #005bd6;
+  --creefi-cyan: #01cff0;
+
+  /* Cool mist from the brand blue ramp (blue-50 family), not flat white. */
+  --background: #ffffff;
+  --foreground: #0a1838;
+
+  --card: rgba(255, 255, 255, 0.72);
+  --card-foreground: #0a1838;
+  --popover: #ffffff;
+  --popover-foreground: #0a1838;
+
+  --primary: #005bd6;
+  --primary-foreground: #ffffff;
+
+  --secondary: #eaf3ff;
+  --secondary-foreground: #003c8e;
+
+  /* 5.1:1 on white — safe for body copy, not only for large text. */
+  --muted: #eaf3ff;
+  /* 5.6:1 on #f4f8ff — body-copy safe. */
+  --muted-foreground: #4a5b7d;
+
+  --accent: #eafcff;
+  --accent-foreground: #007b8e;
+
+  --destructive: #d92d20;
+  --destructive-foreground: #ffffff;
+
+  --border: #e4e8ef;
+  --input: #d5dbe5;
+  --ring: #005bd6;
+
+  --chart-1: #005bd6;
+  --chart-2: #01cff0;
+  --chart-3: #012aa6;
+  --chart-4: #5ba1ff;
+  --chart-5: #99f0ff;
+
+  --radius: 0.875rem;
+
+  --sidebar: #eef5ff;
+  --sidebar-foreground: #0a1838;
+  --sidebar-primary: #005bd6;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eaf3ff;
+  --sidebar-accent-foreground: #003c8e;
+  --sidebar-border: #e3e9f2;
+  --sidebar-ring: #005bd6;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Brand ramps, kept available as utilities for the tier badge scale. */
+  --color-creefi-deep: var(--creefi-deep);
+  --color-creefi-blue: var(--creefi-blue);
+  --color-creefi-cyan: var(--creefi-cyan);
+
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-heading);
+  --font-mono: var(--font-numeric);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-body);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  .font-heading {
+    font-family: var(--font-heading);
+    letter-spacing: -0.025em;
+    font-feature-settings: "ss01", "cv11";
+  }
+}
+
+/**
+ * IBM Plex Mono is reserved for numbers only — follower counts, rupee amounts,
+ * credit balances (CLAUDE.md Section 7). Tabular figures stop columns from
+ * shifting as values change.
+ */
+.font-number {
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum", "cv11";
+  letter-spacing: -0.015em;
+}
+.font-wordmark {
+  font-family: var(--font-wordmark);
+  letter-spacing: -0.02em;
+}
+
+@layer components {
+  /* A soft brand wash for hero and section backgrounds. Stays near-white. */
+  .creefi-wash {
+    background:
+      radial-gradient(60rem 30rem at 15% -10%, rgba(1, 207, 240, 0.12), transparent 60%),
+      radial-gradient(50rem 28rem at 90% 0%, rgba(0, 91, 214, 0.1), transparent 55%),
+      #ffffff;
+  }
+
+  .creefi-grid {
+    background-image:
+      linear-gradient(to right, rgba(11, 18, 32, 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(11, 18, 32, 0.04) 1px, transparent 1px);
+    background-size: 3rem 3rem;
+  }
+
+  .creefi-gradient-text {
+    background: linear-gradient(100deg, #012aa6 0%, #005bd6 45%, #01cff0 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Elevation is a two-step scale: resting and lifted. Nothing else. */
+  .card-elevated {
+    box-shadow:
+      0 1px 2px rgba(11, 18, 32, 0.04),
+      0 8px 24px -12px rgba(11, 18, 32, 0.12);
+  }
+
+  .card-lift {
+    transition:
+      transform 200ms cubic-bezier(0.4, 0, 0.2, 1),
+      box-shadow 200ms cubic-bezier(0.4, 0, 0.2, 1),
+      border-color 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .card-lift:hover {
+    transform: translateY(-3px);
+    border-color: rgba(0, 91, 214, 0.35);
+    box-shadow:
+      0 2px 4px rgba(11, 18, 32, 0.04),
+      0 18px 40px -20px rgba(0, 91, 214, 0.35);
+  }
+}
+
+/* Motion is opt-out, not opt-in. */
+@media (prefers-reduced-motion: reduce) {
+  .card-lift,
+  .card-lift:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #eaf3ff;
+}
+::-webkit-scrollbar-thumb {
+  background: #99c4ff;
+  border-radius: 9999px;
+  border: 2px solid #eaf3ff;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #005bd6;
+}
+
+/* =====================================================================
+ * Creefi liquid-glass system (2026-12 revamp)
+ *
+ * Every colour below comes from the brand ramps in
+ * source/creefi-brand-guidelines.html. Glass = translucent surface +
+ * backdrop blur/saturation + a 1px specular edge + an inner top highlight.
+ * Text on glass always sits on enough opacity to keep 4.5:1.
+ * ===================================================================== */
+@layer components {
+  /* ---- backgrounds ------------------------------------------------- */
+  .bg-ocean {
+    background:
+      radial-gradient(48rem 32rem at 85% 12%, rgba(1, 207, 240, 0.32), transparent 60%),
+      radial-gradient(40rem 30rem at 8% 85%, rgba(0, 91, 214, 0.45), transparent 60%),
+      linear-gradient(160deg, #012aa6 0%, #002b66 52%, #001c42 100%);
+    color: #ffffff;
+  }
+  .bg-mist {
+    background:
+      radial-gradient(42rem 26rem at 10% 0%, rgba(1, 207, 240, 0.14), transparent 60%),
+      radial-gradient(40rem 26rem at 95% 30%, rgba(0, 91, 214, 0.12), transparent 60%),
+      #f4f8ff;
+  }
+  .bg-ice {
+    background: linear-gradient(180deg, #eaf3ff 0%, #f4f8ff 100%);
+  }
+  .bg-brand-gradient {
+    background: linear-gradient(135deg, #012aa6 0%, #005bd6 48%, #01cff0 100%);
+  }
+  .text-brand-gradient {
+    background: linear-gradient(100deg, #01cff0 0%, #5be8ff 40%, #ffffff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* ---- liquid glass surfaces --------------------------------------- */
+  .glass {
+    position: relative;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.58));
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      inset 0 -1px 0 rgba(0, 91, 214, 0.06),
+      0 1px 2px rgba(1, 42, 166, 0.06),
+      0 18px 48px -24px rgba(1, 42, 166, 0.28);
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
+    backdrop-filter: blur(18px) saturate(170%);
+  }
+  /* Glass on the dark ocean background. */
+  .glass-dark {
+    position: relative;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05));
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      inset 0 0 24px rgba(1, 207, 240, 0.08),
+      0 24px 60px -28px rgba(0, 12, 40, 0.7);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+  /* Light plate for the mark on dark backgrounds (brand guide: never place
+     the mark on dark without a light plate). */
+  .glass-plate {
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(234, 243, 255, 0.9));
+    border: 1px solid rgba(255, 255, 255, 1);
+    box-shadow:
+      inset 0 1px 0 #ffffff,
+      0 8px 24px -10px rgba(1, 42, 166, 0.45);
+  }
+  /* Liquid edge: a slow-moving brand gradient rim drawn with a mask. */
+  .liquid-rim {
+    position: relative;
+    isolation: isolate;
+  }
+  .liquid-rim::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: linear-gradient(120deg, #012aa6, #005bd6, #01cff0, #99f0ff, #005bd6, #012aa6);
+    background-size: 300% 300%;
+    animation: creefi-liquid 9s ease-in-out infinite;
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 1;
+  }
+  /* Specular sheen that sweeps across on hover. */
+  .glass-sheen {
+    overflow: hidden;
+  }
+  .glass-sheen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.55) 48%, transparent 66%);
+    transform: translateX(-120%);
+    transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  .glass-sheen:hover::after {
+    transform: translateX(120%);
+  }
+
+  /* Buttons that sit on glass / ocean. */
+  .btn-liquid {
+    background: linear-gradient(135deg, #005bd6 0%, #0061e5 45%, #00c5e5 100%);
+    color: #ffffff;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.45),
+      0 10px 28px -10px rgba(0, 91, 214, 0.75);
+    transition:
+      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 180ms ease,
+      filter 180ms ease;
+  }
+  .btn-liquid:hover {
+    filter: brightness(1.06) saturate(1.1);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      0 14px 34px -10px rgba(1, 207, 240, 0.7);
+  }
+  .btn-liquid:active {
+    transform: scale(0.97);
+  }
+  .btn-glass-light {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+  .btn-glass-light:hover {
+    background: rgba(255, 255, 255, 0.22);
+  }
+
+  /* Eyebrow chip used above section headings. */
+  .chip-glass {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: 9999px;
+    padding: 0.35rem 0.85rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #003c8e;
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    box-shadow: inset 0 1px 0 #fff, 0 4px 14px -8px rgba(1, 42, 166, 0.35);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+  .chip-glass-dark {
+    color: #ccf7fe;
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.25);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  }
+
+  /* Ambient blobs (decorative, aria-hidden). */
+  .orb {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(60px);
+    opacity: 0.55;
+    pointer-events: none;
+    animation: creefi-orb 18s ease-in-out infinite alternate;
+  }
+  .orb-cyan { background: radial-gradient(circle, #01cff0, transparent 70%); }
+  .orb-blue { background: radial-gradient(circle, #005bd6, transparent 70%); }
+  .orb-deep { background: radial-gradient(circle, #012aa6, transparent 70%); }
+
+  /* Motif animations (brand guide §04: node · connector · direction). */
+  .anim-float { animation: creefi-float 7s ease-in-out infinite; }
+  .anim-float-slow { animation: creefi-float 10s ease-in-out infinite; }
+  .anim-pulse-ring { transform-origin: center; transform-box: fill-box; animation: creefi-ring 3.2s ease-out infinite; }
+  .anim-dash { stroke-dasharray: 6 10; animation: creefi-dash 2.4s linear infinite; }
+  .anim-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: creefi-draw 2.2s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+  .anim-spin-slow { transform-origin: center; transform-box: fill-box; animation: creefi-spin 40s linear infinite; }
+}
+
+@keyframes creefi-liquid {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+@keyframes creefi-orb {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(40px, -30px, 0) scale(1.15); }
+}
+@keyframes creefi-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -12px, 0); }
+}
+@keyframes creefi-ring {
+  0% { transform: scale(1); opacity: 0.6; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+@keyframes creefi-dash {
+  to { stroke-dashoffset: -32; }
+}
+@keyframes creefi-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes creefi-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Reduced motion: every decorative animation stops; content stays visible. */
+@media (prefers-reduced-motion: reduce) {
+  .orb,
+  .anim-float,
+  .anim-float-slow,
+  .anim-pulse-ring,
+  .anim-dash,
+  .anim-spin-slow,
+  .liquid-rim::before {
+    animation: none !important;
+  }
+  .anim-draw {
+    animation: none !important;
+    stroke-dashoffset: 0;
+  }
+  .glass-sheen::after,
+  .btn-liquid {
+    transition: none !important;
+  }
+}
+
+/* Browsers without backdrop-filter get opaque surfaces (contrast first). */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: #ffffff; }
+  .glass-dark { background: rgba(1, 42, 166, 0.92); }
+}
+
+/* ---- Reveal (CSS-only; content is visible without it) ---------------- */
+@keyframes creefi-rise {
+  from {
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes creefi-reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Above-the-fold content is never hidden (it is the LCP element): the
+     entrance is a short rise only, so a throttled or paused animation still
+     leaves everything readable. */
+  .reveal-load {
+    animation: creefi-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: var(--reveal-delay, 0s);
+  }
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: creefi-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry var(--reveal-shift, 0%) cover calc(22% + var(--reveal-shift, 0%));
+    }
+  }
+}
+
+/* ---- ConnectorScene entrances (CSS; final state is the default) ------- */
+@keyframes creefi-pop {
+  from { transform: scale(0.82); }
+  60% { transform: scale(1.05); }
+  to { transform: scale(1); }
+}
+@keyframes creefi-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .anim-pop { animation: creefi-pop 800ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  .anim-glow { animation: creefi-glow 2.4s ease-in-out infinite; }
+}
+
+/* =====================================================================
+ * Premium-minimal layer (2026-12 v2). Overrides the first glass pass:
+ * white canvas, brand colour as accent only, hairline borders, soft depth.
+ * ===================================================================== */
+@layer components {
+  .bg-hero {
+    position: relative;
+    background:
+      radial-gradient(56rem 26rem at 88% -6%, rgba(1, 207, 240, 0.09), transparent 62%),
+      radial-gradient(48rem 26rem at -4% 4%, rgba(0, 91, 214, 0.07), transparent 60%),
+      linear-gradient(180deg, #ffffff 0%, #f8faff 100%);
+    color: #0a1838;
+  }
+  /* Fine dot grid that fades out — texture without noise. */
+  .bg-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background-image: radial-gradient(rgba(1, 42, 166, 0.09) 1px, transparent 1px);
+    background-size: 22px 22px;
+    -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
+    pointer-events: none;
+  }
+  .bg-mist { background: #f8faff; }
+  .bg-ice { background: linear-gradient(180deg, #f3f7fe 0%, #f8faff 100%); }
+
+  .text-brand-gradient {
+    background: linear-gradient(100deg, #012aa6 0%, #005bd6 55%, #00a9cc 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .glass {
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(214, 228, 250, 0.9);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 1px 2px rgba(10, 24, 56, 0.04),
+      0 12px 32px -20px rgba(1, 42, 166, 0.18);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    backdrop-filter: blur(14px) saturate(150%);
+  }
+  .glass-plate {
+    background: #ffffff;
+    border: 1px solid #e3ecfa;
+    box-shadow: 0 6px 20px -12px rgba(1, 42, 166, 0.35);
+  }
+  .liquid-rim::before {
+    opacity: 0.55;
+    padding: 1px;
+  }
+
+  /* Primary CTA: solid brand blue, white text (≥ 7:1 on #012AA6, 5.4:1 on #005BD6). */
+  .btn-liquid {
+    background: linear-gradient(135deg, #012aa6 0%, #005bd6 100%);
+    color: #ffffff;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 8px 20px -12px rgba(1, 42, 166, 0.7);
+  }
+  .btn-liquid:hover {
+    filter: brightness(1.08);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.25),
+      0 12px 26px -12px rgba(0, 91, 214, 0.7);
+  }
+  /* Secondary: quiet outline. */
+  .btn-quiet {
+    background: #ffffff;
+    color: #0a1838;
+    border: 1px solid #dce6f5;
+    box-shadow: 0 1px 2px rgba(10, 24, 56, 0.04);
+    transition: border-color 180ms ease, background 180ms ease;
+  }
+  .btn-quiet:hover {
+    background: #f6f9ff;
+    border-color: #b8cff2;
+  }
+
+  .chip-glass {
+    color: #005bd6;
+    background: #f2f7ff;
+    border: 1px solid #dde8fa;
+    box-shadow: none;
+    letter-spacing: 0.08em;
+    font-size: 0.7rem;
+  }
+
+  .orb {
+    opacity: 0.22;
+    filter: blur(80px);
+  }
+}
+
+/* =====================================================================
+ * 21st.dev / Magic UI adaptations (2026-12 v3): border beam, spotlight,
+ * marquee. Decorative only; all of it is off for reduced motion.
+ * ===================================================================== */
+.border-beam {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: calc(var(--border-width) * 1px) solid transparent;
+  -webkit-mask: linear-gradient(transparent, transparent), linear-gradient(#fff, #fff);
+  mask: linear-gradient(transparent, transparent), linear-gradient(#fff, #fff);
+  -webkit-mask-clip: padding-box, border-box;
+  mask-clip: padding-box, border-box;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  overflow: hidden; /* the travelling dot must never widen the page */
+  display: none;
+}
+.border-beam::after {
+  content: "";
+  position: absolute;
+  aspect-ratio: 1;
+  width: calc(var(--size) * 1px);
+  background: linear-gradient(to left, var(--color-from), var(--color-to), transparent);
+  offset-anchor: calc(var(--anchor) * 1%) 50%;
+  offset-path: rect(0 auto auto 0 round calc(var(--size) * 1px));
+  animation: creefi-border-beam calc(var(--duration) * 1s) linear infinite;
+  animation-delay: var(--delay);
+}
+@keyframes creefi-border-beam {
+  to { offset-distance: 100%; }
+}
+@supports (offset-path: rect(0 auto auto 0)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .border-beam { display: block; }
+  }
+}
+
+.spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(
+    22rem circle at var(--spot-x, 50%) var(--spot-y, -20%),
+    rgba(1, 207, 240, 0.14),
+    rgba(0, 91, 214, 0.06) 40%,
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 250ms ease;
+  pointer-events: none;
+}
+.spotlight-card:hover::before,
+.spotlight-card:focus-within::before { opacity: 1; }
+.spotlight-card {
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+.spotlight-card:hover {
+  border-color: #b8d4fb;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 18px 40px -22px rgba(1, 42, 166, 0.3);
+}
+
+.marquee {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.marquee-chip {
+  background: #ffffff;
+  border: 1px solid #e3ecfa;
+  transition: border-color 180ms ease, color 180ms ease;
+}
+.marquee-chip:hover { border-color: #99c4ff; color: #005bd6; }
+@keyframes creefi-marquee {
+  to { transform: translate3d(-100%, 0, 0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .marquee-track { animation: creefi-marquee var(--marquee-duration, 40s) linear infinite; }
+  .marquee:hover .marquee-track,
+  .marquee:focus-within .marquee-track,
+  .marquee[data-paused] .marquee-track { animation-play-state: paused; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee { -webkit-mask-image: none; mask-image: none; }
+  .marquee .marquee-track:first-child { flex-wrap: wrap; flex-shrink: 1; justify-content: center; row-gap: 0.75rem; }
+  .marquee-dup,
+  .marquee-toggle { display: none; }
+}
+
+
+/* =====================================================================
+ * v4 — corporate-premium layer (2026-12-10).
+ * Light sections: solid white cards, hairline borders, neutral greys.
+ * Dark sections (.bg-hero): deep navy with brand glow, vector network and
+ * liquid glass. Text inside dark sections is remapped here so existing
+ * markup reads correctly; `.on-light` / `.bg-white` islands keep dark ink.
+ * ===================================================================== */
+.bg-mist { background: #ffffff; }
+.bg-ice,
+.bg-band { background: #f5f7fa; }
+.bg-tint { background: #eef4ff; }
+
+.glass {
+  background: #ffffff;
+  border: 1px solid #e4e8ef;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 10px 30px -18px rgba(16, 24, 40, 0.14);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.glass-sheen::after { display: none; }
+.text-brand-gradient {
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+  color: #005bd6;
+}
+.chip-glass {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 9999px;
+  background: #eef4ff;
+  border: 1px solid #dbe6fb;
+  color: #0047ab;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.btn-liquid {
+  background: #005bd6;
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08), 0 8px 18px -10px rgba(0, 91, 214, 0.65);
+  transition: background 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+.btn-liquid:hover { background: #004eb7; filter: none; }
+.btn-liquid:active { transform: translateY(1px); }
+.btn-quiet {
+  background: #ffffff;
+  color: #0a1838;
+  border: 1px solid #d5dbe5;
+}
+.btn-quiet:hover { background: #f5f7fa; border-color: #b9c4d6; }
+
+/* ---- Dark premium surface ------------------------------------------- */
+.bg-hero {
+  position: relative;
+  color: #ffffff;
+  background:
+    radial-gradient(60rem 30rem at 85% -10%, rgba(1, 207, 240, 0.22), transparent 60%),
+    radial-gradient(50rem 32rem at -10% 110%, rgba(0, 91, 214, 0.45), transparent 60%),
+    linear-gradient(160deg, #001c42 0%, #01206e 55%, #012aa6 100%);
+}
+.bg-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, #000 35%, transparent 80%);
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, #000 35%, transparent 80%);
+  pointer-events: none;
+}
+/* Hairline glow on the bottom edge: a clean, straight section division. */
+.bg-hero::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(91, 232, 255, 0.7), transparent);
+  pointer-events: none;
+}
+.bg-hero .orb { opacity: 0.35; filter: blur(70px); }
+
+.bg-hero :is(.text-\[\#0A1838\], .text-foreground, .text-\[\#012AA6\], .text-\[\#003C8E\]):not(:where(.on-light, .on-light *, .bg-hero .bg-white, .bg-hero .bg-white *)) {
+  color: #ffffff;
+}
+.bg-hero :is(.text-\[\#4A5B7D\], .text-\[\#33476E\], .text-\[\#5B6B8C\], .text-muted-foreground):not(:where(.on-light, .on-light *, .bg-hero .bg-white, .bg-hero .bg-white *)) {
+  color: #bccbea;
+}
+.bg-hero :is(.text-\[\#007B8E\], .text-\[\#009EB7\], .text-\[\#005BD6\], .text-\[\#005766\]):not(:where(.on-light, .on-light *, .bg-hero .bg-white, .bg-hero .bg-white *)) {
+  color: #5be8ff;
+}
+.bg-hero .text-brand-gradient { color: #5be8ff; }
+.bg-hero :is(.bg-\[\#EAF3FF\], .bg-\[\#EAFCFF\], .bg-\[\#CCF7FE\]):not(:where(.on-light, .on-light *, .bg-hero .bg-white, .bg-hero .bg-white *)) {
+  background: rgba(255, 255, 255, 0.1);
+  --tw-ring-color: rgba(255, 255, 255, 0.18);
+}
+
+/* Liquid glass on dark. */
+.bg-hero .glass:not(:where(.on-light, .on-light *)),
+.glass-dark-panel {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 24px 48px -28px rgba(0, 8, 30, 0.7);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+}
+.bg-hero .chip-glass {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #d6f9ff;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.bg-hero .btn-quiet {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+.bg-hero .btn-quiet:hover { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.45); }
+.bg-hero .btn-liquid:not(:where(.on-light *, .bg-hero .bg-white *)) { background: #ffffff; color: #012aa6; box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.6); }
+.bg-hero .btn-liquid:not(:where(.on-light *, .bg-hero .bg-white *)):hover { background: #eaf3ff; }
+.bg-hero .marquee-chip { background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.16); color: #ffffff; }
+.bg-hero .marquee-chip:hover { border-color: rgba(91, 232, 255, 0.6); color: #ffffff; }
+.bg-hero .marquee-toggle { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.25); color: #fff; }
+.bg-hero :focus-visible { --tw-ring-color: #5be8ff; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bg-hero .glass:not(:where(.on-light, .on-light *)) { background: #0a2a6b; }
+}
+
+/* ---- Header: transparent over the hero, liquid glass on scroll ------- */
+.site-header-bar {
+  transition: max-width 400ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 400ms ease, background 300ms ease,
+    box-shadow 300ms ease, border-color 300ms ease, margin 400ms ease;
+  border: 1px solid transparent;
+}
+/* v6: the header is always a floating white pill (FundingPips-style). */
+.site-header[data-mode] .site-header-bar {
+  background: #ffffff;
+  border-color: #e7ecf5;
+  box-shadow: 0 1px 2px rgba(11, 31, 82, 0.04), 0 14px 34px -18px rgba(11, 31, 82, 0.28);
+}
+.site-header[data-mode="glass"] .site-header-bar {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(255, 255, 255, 0.95);
+  box-shadow: inset 0 1px 0 #ffffff, 0 18px 40px -22px rgba(1, 28, 66, 0.45);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-header-bar { transition: none; }
+}
+
+/* ---- Hero ornaments ------------------------------------------------- */
+@keyframes creefi-orbit { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .anim-orbit { transform-origin: center; transform-box: fill-box; animation: creefi-orbit 60s linear infinite; }
+  .anim-orbit-rev { transform-origin: center; transform-box: fill-box; animation: creefi-orbit 90s linear infinite reverse; }
+}
+
+.bg-footer {
+  background:
+    radial-gradient(50rem 26rem at 100% 0%, rgba(1, 207, 240, 0.14), transparent 60%),
+    radial-gradient(40rem 24rem at 0% 100%, rgba(0, 91, 214, 0.25), transparent 60%),
+    #00122e;
+}
+
+/* ==========================================================================
+   v5 — portal dashboards (adapted from the Fernly dashboard system).
+   Every tone is mixed from one accent (--fy-a) so the three portals stay on
+   the Creefi palette. Scoped to .fy so nothing leaks onto the public site.
+   ========================================================================== */
+:root {
+  --fy-a: #005bd6;
+  --fy-deep: #012aa6;
+  --fy-cyan: #01cff0;
+  --fy-bg: #f3f6fb;
+  --fy-card: #ffffff;
+  --fy-line: #e4e8ef;
+  --fy-ink: #0a1838;
+  --fy-mute: #4a5b7d;
+  --fy-soft: color-mix(in oklab, var(--fy-a) 9%, white);
+  --fy-soft-2: color-mix(in oklab, var(--fy-a) 16%, white);
+  --fy-ring: color-mix(in oklab, var(--fy-a) 35%, transparent);
+}
+.fy {
+  background: var(--fy-bg);
+  color: var(--fy-ink);
+}
+.fy-card {
+  background: var(--fy-card);
+  border: 1px solid var(--fy-line);
+  border-radius: 1.25rem;
+  box-shadow: 0 1px 2px rgba(10, 24, 56, 0.04), 0 8px 24px -18px rgba(10, 24, 56, 0.18);
+}
+.fy-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff;
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in oklab, var(--fy-cyan) 55%, transparent) 0%, transparent 55%),
+    radial-gradient(90% 80% at 0% 100%, color-mix(in oklab, var(--fy-deep) 80%, black) 0%, transparent 60%),
+    linear-gradient(135deg, var(--fy-deep) 0%, var(--fy-a) 70%, color-mix(in oklab, var(--fy-a) 60%, var(--fy-cyan)) 100%);
+  box-shadow: 0 18px 40px -22px color-mix(in oklab, var(--fy-deep) 80%, transparent);
+}
+.fy-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px);
+  background-size: 14px 14px;
+  mask-image: linear-gradient(200deg, #000 0%, transparent 60%);
+}
+.fy-swirl {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff;
+  border-radius: 1.25rem;
+  background: #00122e;
+}
+.fy-swirl::before {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  z-index: -1;
+  background: conic-gradient(from 210deg at 60% 40%, #00122e, var(--fy-deep), var(--fy-a), var(--fy-cyan), #00122e 70%);
+  filter: blur(42px);
+  opacity: 0.75;
+  animation: fy-swirl 18s linear infinite;
+}
+.fy-swirl::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(80% 60% at 20% 100%, rgba(0, 18, 46, 0.9), transparent 70%);
+}
+@keyframes fy-swirl {
+  to { transform: rotate(360deg); }
+}
+.fy-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in oklab, var(--fy-a) 55%, transparent) 0 2px,
+    transparent 2px 6px
+  );
+  background-color: var(--fy-soft);
+  box-shadow: inset 0 0 0 1px var(--fy-soft-2);
+}
+.fy-solid {
+  background: linear-gradient(180deg, var(--fy-a), var(--fy-deep));
+}
+.fy-nav-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  padding: 0 0.875rem;
+  border-radius: 0.875rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--fy-mute);
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+.fy-nav-link:hover {
+  color: var(--fy-ink);
+  background: var(--fy-soft);
+}
+.fy-nav-link[aria-current="page"] {
+  color: var(--fy-deep);
+  font-weight: 600;
+}
+.fy-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--fy-soft);
+  box-shadow: inset 0 0 0 1px var(--fy-soft-2);
+}
+.fy-seg button {
+  position: relative;
+  min-height: 32px;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--fy-mute);
+  transition: color 0.15s ease;
+}
+.fy-seg button[aria-pressed="true"] {
+  color: var(--fy-deep);
+}
+.fy-roll {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+  line-height: 1;
+  vertical-align: top;
+}
+.fy-roll > span {
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.fy-arrow {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+}
+.group:hover .fy-arrow,
+.group:focus-visible .fy-arrow {
+  transform: rotate(45deg);
+}
+
+/* Route progress + site loader (all pages). */
+.route-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 100;
+  height: 3px;
+  pointer-events: none;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, #012aa6, #005bd6 55%, #01cff0);
+  box-shadow: 0 0 12px rgba(1, 207, 240, 0.7);
+}
+.loader-ring {
+  animation: loader-spin 2.4s linear infinite;
+  transform-origin: 50% 50%;
+}
+.loader-ring-rev {
+  animation: loader-spin 3.6s linear infinite reverse;
+  transform-origin: 50% 50%;
+}
+.loader-pulse {
+  animation: loader-pulse 1.6s ease-in-out infinite;
+}
+.loader-dash {
+  stroke-dasharray: 6 8;
+  animation: loader-dash 1.2s linear infinite;
+}
+@keyframes loader-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes loader-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.94); opacity: 0.85; }
+}
+@keyframes loader-dash {
+  to { stroke-dashoffset: -28; }
+}
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: #e9eef6;
+  border-radius: 0.75rem;
+}
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75), transparent);
+  animation: skeleton-sweep 1.4s ease-in-out infinite;
+}
+@keyframes skeleton-sweep {
+  to { transform: translateX(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fy-swirl::before,
+  .loader-ring,
+  .loader-ring-rev,
+  .loader-pulse,
+  .loader-dash,
+  .skeleton-shimmer::after {
+    animation: none;
+  }
+  .fy-roll > span,
+  .fy-arrow {
+    transition: none;
+  }
+}
+
+
+/* ==========================================================================
+   v6 — light "sky" heroes (FundingPips-inspired), navy ink, inset curve cards
+   ========================================================================== */
+:root {
+  --ink-navy: #0b1f52;
+}
+.text-ink { color: var(--ink-navy); }
+
+.bg-sky {
+  position: relative;
+  isolation: isolate;
+  color: var(--ink-navy);
+  background:
+    radial-gradient(60rem 36rem at 88% 8%, rgba(91, 161, 255, 0.55), transparent 62%),
+    radial-gradient(40rem 26rem at 100% 70%, rgba(1, 207, 240, 0.22), transparent 60%),
+    radial-gradient(46rem 30rem at 0% 0%, rgba(234, 243, 255, 0.95), transparent 70%),
+    linear-gradient(180deg, #f6f9ff 0%, #e8f1ff 58%, #ffffff 100%);
+}
+/* Mist band along the base, the "cloud floor" the visuals sit in. */
+.bg-sky::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 42%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 70% at 15% 100%, rgba(255, 255, 255, 0.95), transparent 70%),
+    radial-gradient(45% 80% at 55% 110%, rgba(255, 255, 255, 0.95), transparent 70%),
+    radial-gradient(40% 70% at 95% 100%, rgba(255, 255, 255, 0.9), transparent 70%),
+    linear-gradient(180deg, transparent, #ffffff 92%);
+}
+.bg-sky > * { position: relative; z-index: 1; }
+
+.btn-navy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.875rem;
+  background: var(--ink-navy);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 14px 28px -16px rgba(11, 31, 82, 0.8);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+.btn-navy:hover { background: #012aa6; }
+.btn-navy:active { transform: translateY(1px); }
+.btn-outline-navy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.875rem;
+  border: 1px solid #c9d5ec;
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--ink-navy);
+  font-weight: 600;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.btn-outline-navy:hover { border-color: var(--ink-navy); background: #ffffff; }
+
+/* Blue sections become inset curve cards that stand off the white page. */
+.band-card {
+  margin-inline: 0.5rem;
+  border-radius: 2rem;
+}
+@media (min-width: 640px) { .band-card { margin-inline: 0.75rem; border-radius: 2.5rem; } }
+@media (min-width: 1024px) { .band-card { margin-inline: 1rem; border-radius: 3rem; } }
+
+/* Illustrated feature cards: soft grey stage on top, copy below. */
+.illo-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: #f6f8fc;
+  border: 1px solid #e9eef6;
+  box-shadow: 0 1px 2px rgba(11, 31, 82, 0.04), 0 24px 48px -36px rgba(11, 31, 82, 0.35);
+}
+.illo-stage {
+  position: relative;
+  height: 15rem;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 50%, #ffffff 0%, transparent 65%),
+    linear-gradient(180deg, #f3f6fb, #eef2f9);
+}
+.illo-dots {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(11, 31, 82, 0.12) 1px, transparent 1px);
+  background-size: 12px 12px;
+  mask-image: radial-gradient(circle at 50% 50%, #000 0%, transparent 60%);
+}
+.illo-tile {
+  display: grid;
+  place-items: center;
+  border-radius: 1rem;
+  background: #ffffff;
+  color: #6b7a99;
+  box-shadow: 0 1px 2px rgba(11, 31, 82, 0.06), 0 10px 20px -14px rgba(11, 31, 82, 0.4);
+}
+.illo-core {
+  display: grid;
+  place-items: center;
+  border-radius: 1.4rem;
+  color: #ffffff;
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px) 0 0 / 8px 8px,
+    linear-gradient(160deg, #12307a, var(--ink-navy));
+  box-shadow: 0 0 0 8px rgba(11, 31, 82, 0.06), 0 24px 40px -18px rgba(11, 31, 82, 0.8);
+}
+
+/* Step pills (How it works). */
+.step-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 3.5rem;
+  padding: 0 1.1rem;
+  border-radius: 9999px;
+  background: #ffffff;
+  color: var(--ink-navy);
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(11, 31, 82, 0.05), 0 12px 24px -18px rgba(11, 31, 82, 0.45);
+}
+.step-pill[data-active="true"] { background: var(--ink-navy); color: #ffffff; }
+.step-num {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: #f1f4fa;
+  color: var(--ink-navy);
+}
+.step-pill[data-active="true"] .step-num { background: rgba(255, 255, 255, 0.14); color: #ffffff; }
+
+/* The tilted blue "3D card" (FundingPips' $350M+ card, in Creefi blue). */
+.card-3d {
+  border-radius: 1.75rem;
+  color: #ffffff;
+  background:
+    radial-gradient(80% 60% at 30% 0%, rgba(255, 255, 255, 0.28), transparent 60%),
+    linear-gradient(160deg, #2f6fe0 0%, #005bd6 40%, #012aa6 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -10px 0 rgba(1, 28, 66, 0.25),
+    0 40px 60px -30px rgba(1, 42, 166, 0.65);
+  transform: perspective(900px) rotateX(10deg) rotateZ(-2deg);
+}
+
+/* Hero vector art: glow pulse on the connector "current". */
+@keyframes sky-current { to { stroke-dashoffset: -220; } }
+@keyframes sky-glint { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.85; } }
+@media (prefers-reduced-motion: no-preference) {
+  .sky-current { stroke-dasharray: 60 160; animation: sky-current 3.2s linear infinite; }
+  .sky-glint { animation: sky-glint 4s ease-in-out infinite; }
+}
+
+/* =====================================================================
+ * v7 — Glass channel hero art, animated "terms" illustrations, and the
+ * dark "channel" section. Every animation sits behind
+ * prefers-reduced-motion: no-preference; the static frame is complete.
+ * ===================================================================== */
+.gch { position: relative; width: 100%; aspect-ratio: 1; isolation: isolate; }
+.gch-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.gch-blob { position: absolute; border-radius: 9999px; filter: blur(38px); z-index: -1; }
+.gch-ring { transform-box: view-box; transform-origin: 50% 50%; }
+
+.glass-soft {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.42));
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  backdrop-filter: blur(16px) saturate(170%);
+  box-shadow: inset 0 1px 0 #ffffff, 0 18px 36px -22px rgba(1, 42, 166, 0.55);
+}
+
+/* The frosted hub. */
+.gch-disc {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(120% 90% at 28% 12%, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.2) 55%, rgba(204, 225, 254, 0.3));
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  backdrop-filter: blur(14px) saturate(180%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -22px 44px -14px rgba(0, 91, 214, 0.28),
+    inset 14px 0 34px -20px rgba(1, 207, 240, 0.55),
+    0 44px 90px -40px rgba(1, 42, 166, 0.6);
+}
+.gch-rim {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(from 0deg, transparent 0 52%, rgba(255, 255, 255, 0.95) 66%, rgba(1, 207, 240, 0.95) 73%, transparent 86%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.gch-gloss {
+  position: absolute;
+  left: 16%;
+  top: 7%;
+  width: 52%;
+  height: 30%;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0));
+  filter: blur(1px);
+  transform: rotate(-18deg);
+  pointer-events: none;
+}
+.gch-tile {
+  display: grid;
+  place-items: center;
+  width: 46%;
+  aspect-ratio: 1;
+  border-radius: 30%;
+  background: linear-gradient(160deg, #ffffff, rgba(255, 255, 255, 0.86));
+  box-shadow: inset 0 -6px 0 rgba(1, 42, 166, 0.06), 0 0 0 6px rgba(255, 255, 255, 0.45), 0 22px 40px -18px rgba(1, 42, 166, 0.55);
+}
+
+/* Orbiting glass satellites: the wrapper turns, the bubble turns back so it stays upright. */
+.gch-orbit { position: absolute; border-radius: 9999px; pointer-events: none; }
+.gch-sat { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); }
+.gch-ping { position: absolute; inset: 0; border-radius: inherit; border: 2px solid rgba(1, 207, 240, 0.7); opacity: 0; }
+
+@keyframes gch-spin { to { transform: rotate(360deg); } }
+@keyframes gch-spin-rev { to { transform: rotate(-360deg); } }
+@keyframes gch-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(5%, -6%, 0) scale(1.1); }
+}
+@keyframes gch-ping {
+  0% { transform: scale(0.9); opacity: 0.8; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+@keyframes gch-breathe {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -50%) scale(1.025); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gch-ring { animation: gch-spin var(--dur, 60s) linear infinite; }
+  .gch-ring[data-rev] { animation-name: gch-spin-rev; }
+  .gch-blob { animation: gch-drift var(--dur, 14s) ease-in-out infinite; }
+  .gch-rim { animation: gch-spin 7s linear infinite; }
+  .gch-disc { animation: gch-breathe 6s ease-in-out infinite; }
+  .gch-orbit { animation: gch-spin var(--dur, 48s) linear infinite; animation-delay: var(--delay, 0s); }
+  .gch-orbit .gch-upright { animation: gch-spin-rev var(--dur, 48s) linear infinite; animation-delay: var(--delay, 0s); }
+  .gch-ping { animation: gch-ping 2.6s ease-out infinite; animation-delay: var(--delay, 0s); }
+}
+
+/* Dark "channel" section: glass step cards with a progress rail. */
+.chan-step {
+  position: relative;
+  display: flex;
+  gap: 1rem;
+  width: 100%;
+  padding: 1.1rem 1.15rem 1.25rem;
+  border-radius: 1.25rem;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  overflow: hidden;
+}
+.chan-step:hover { background: rgba(255, 255, 255, 0.06); }
+.chan-step[data-active="true"] {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+  border-color: rgba(91, 232, 255, 0.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 24px 44px -28px rgba(1, 207, 240, 0.55);
+}
+.chan-bar { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: linear-gradient(90deg, #01cff0, #5ba1ff); transform-origin: left; transform: scaleX(0); }
+.chan-step[data-active="true"] .chan-bar { transform: scaleX(1); }
+@keyframes chan-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  .chan-step[data-active="true"] .chan-bar { animation: chan-fill var(--dur, 4s) linear both; }
+}
+.chan-node { transition: box-shadow 0.4s ease, transform 0.4s ease, opacity 0.4s ease; }
+.chan-node[data-lit="true"] {
+  box-shadow: 0 0 0 4px rgba(1, 207, 240, 0.28), 0 0 34px 2px rgba(1, 207, 240, 0.45);
+  transform: translateY(-2px);
+}
+.chan-node[data-lit="false"] { opacity: 0.72; }
+
+/* =====================================================================
+ * v8 — Per-page hero art (components/brand/HeroArt.tsx). Each inner page
+ * gets its own glass vector scene. CSS motion sits behind no-preference;
+ * SVG <animateMotion> lives in .ha-smil groups, swapped for .ha-still under
+ * reduced motion, so every scene has a complete static frame.
+ * ===================================================================== */
+.ha-still { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ha-smil { display: none; }
+  .ha-still { display: inline; }
+}
+.ha-bob { transform: rotate(var(--rot, 0deg)); }
+.ha-mask {
+  background: linear-gradient(90deg, #d6e2f5 0%, #d6e2f5 38%, #f5f9ff 50%, #d6e2f5 62%, #d6e2f5 100%);
+  background-size: 260% 100%;
+  background-position: 0 0;
+}
+.ha-show3:not([data-k="0"]) { opacity: 0; }
+.ha-lens {
+  border-radius: 9999px;
+  border: 3px solid rgba(255, 255, 255, 0.95);
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.55), rgba(204, 225, 254, 0.18) 60%);
+  -webkit-backdrop-filter: blur(1.5px) saturate(160%);
+  backdrop-filter: blur(1.5px) saturate(160%);
+  box-shadow: inset 0 0 0 1px rgba(1, 42, 166, 0.12), 0 18px 36px -18px rgba(1, 42, 166, 0.6);
+}
+.ha-coin {
+  border-radius: 9999px;
+  color: #ffffff;
+  background:
+    radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.55), transparent 45%),
+    linear-gradient(160deg, #5be8ff, #005bd6 55%, #012aa6);
+  box-shadow: inset 0 -4px 0 rgba(1, 28, 66, 0.3), inset 0 0 0 3px rgba(255, 255, 255, 0.55), 0 14px 24px -12px rgba(1, 42, 166, 0.8);
+}
+.ha-draw { stroke-dasharray: 1; stroke-dashoffset: 0; }
+
+@keyframes ha-bob {
+  0%, 100% { transform: translateY(0) rotate(var(--rot, 0deg)); }
+  50% { transform: translateY(-9px) rotate(var(--rot, 0deg)); }
+}
+@keyframes ha-sweep {
+  0%, 100% { transform: translate(0, 0); }
+  30% { transform: translate(150%, -10%); }
+  60% { transform: translate(190%, 95%); }
+  80% { transform: translate(40%, 110%); }
+}
+@keyframes ha-shimmer { from { background-position: 130% 0; } to { background-position: -30% 0; } }
+@keyframes ha-show3 { 0% { opacity: 0; } 3%, 30% { opacity: 1; } 34%, 100% { opacity: 0; } }
+@keyframes ha-lane { to { stroke-dashoffset: -32; } }
+@keyframes ha-drop {
+  0% { transform: translate(-50%, -60%) scaleX(1); opacity: 0; }
+  10% { opacity: 1; }
+  25% { transform: translate(-50%, -20%) scaleX(0.15); }
+  40% { transform: translate(-50%, 20%) scaleX(1); }
+  58%, 72% { transform: translate(-50%, 115%) scaleX(1); opacity: 1; }
+  84%, 100% { transform: translate(-50%, 150%) scaleX(1); opacity: 0; }
+}
+@keyframes ha-scan { from { transform: translateY(0); } to { transform: translateY(250px); } }
+@keyframes ha-tick {
+  0%, 6% { opacity: 0; transform: scale(0.4); }
+  12%, 88% { opacity: 1; transform: scale(1); }
+  96%, 100% { opacity: 0; transform: scale(0.4); }
+}
+@keyframes ha-draw {
+  0% { stroke-dashoffset: 1; opacity: 1; }
+  35%, 85% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes ha-msg {
+  0% { opacity: 0; transform: translateY(14px) scale(0.96); }
+  8%, 86% { opacity: 1; transform: translateY(0) scale(1); }
+  96%, 100% { opacity: 0; transform: translateY(-6px) scale(0.98); }
+}
+@keyframes ha-dot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ha-bob { animation: ha-bob var(--dur, 6s) ease-in-out infinite; animation-delay: var(--delay, 0s); }
+  .ha-lens { animation: ha-sweep 10s ease-in-out infinite; }
+  .ha-mask { animation: ha-shimmer 2.8s linear infinite; animation-delay: var(--delay, 0s); }
+  .ha-show3 { animation: ha-show3 var(--dur, 9s) linear infinite; animation-delay: var(--delay, 0s); }
+  .ha-lane { animation: ha-lane 1.1s linear infinite; }
+  .ha-drop { animation: ha-drop 3.4s cubic-bezier(0.45, 0, 0.3, 1) infinite; }
+  .ha-scan { animation: ha-scan 3.6s ease-in-out infinite alternate; }
+  .ha-tick { animation: ha-tick 6s ease-out infinite; animation-delay: var(--delay, 0s); }
+  .ha-draw { animation: ha-draw 7s ease-in-out infinite; animation-delay: var(--delay, 0s); }
+  .ha-msg { animation: ha-msg 9s ease-out infinite both; animation-delay: var(--delay, 0s); }
+  .ha-dot { animation: ha-dot 1.2s ease-in-out infinite; animation-delay: var(--delay, 0s); }
+}
+.ha-drop { transform: translate(-50%, 115%); }

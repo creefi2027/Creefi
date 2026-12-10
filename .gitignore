@@ -1,0 +1,18 @@
+# Creefi monorepo — added Phase 0 (2026-12-10) ahead of version control.
+# Secrets must never be committed (CLAUDE.md Section 9 / master plan Section 10).
+.env
+.env.*
+!.env.example
+
+node_modules/
+# packages/shared-types/dist is NOT ignored: apps import it via "main": "./dist"
+# and nothing builds it on install. Revisit once a workspace build step exists.
+apps/*/dist/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+.DS_Store
+*.log
+.backups/
+.devdata/

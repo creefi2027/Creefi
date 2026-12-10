@@ -1,0 +1,403 @@
+import { z } from 'zod';
+import { creditPackIdSchema, planSchema } from './pricing';
+import {
+  categorySchema,
+  creatorSortSchema,
+  MAX_CATEGORIES_PER_CREATOR,
+  proposalStatusSchema,
+  shareableContactFieldSchema,
+  socialPlatformSchema,
+  threadTypeSchema,
+  tierSchema,
+  type ProposalStatus,
+} from './enums';
+
+/** A 24-char hex Mongo ObjectId, validated before it ever reaches Mongoose. */
+export const objectIdSchema = z
+  .string()
+  .regex(/^[0-9a-fA-F]{24}$/, 'must be a valid ObjectId');
+
+export const paginationSchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export type PaginationInput = z.infer<typeof paginationSchema>;
+
+export const inboxListSchema = paginationSchema.extend({
+  status: proposalStatusSchema.optional(),
+});
+export type InboxListInput = z.infer<typeof inboxListSchema>;
+
+/* ---------------------------------------------------------------- auth ---- */
+
+const passwordSchema = z
+  .string()
+  .min(10, 'password must be at least 10 characters')
+  .max(200, 'password must be at most 200 characters');
+
+/**
+ * DPDP Act 2023 (CLAUDE.md Section 11): consent is captured at signup as a
+ * stored record, purpose-limited to matchmaking. A signup without explicit
+ * consent is rejected — the checkbox is not decorative.
+ */
+const consentField = z.literal(true, {
+  errorMap: () => ({ message: 'consent to matchmaking is required to create an account' }),
+});
+
+const signupBase = {
+  email: z.string().email().toLowerCase().trim(),
+  password: passwordSchema,
+  consentToMatchmaking: consentField,
+};
+
+/**
+ * Role is the discriminant, and 'admin' is absent from both branches by
+ * construction — admin accounts are seeded, never self-registered.
+ */
+export const signupSchema = z.discriminatedUnion('role', [
+  z.object({
+    ...signupBase,
+    role: z.literal('creator'),
+    displayName: z.string().min(2).max(80).trim(),
+  }),
+  z.object({
+    ...signupBase,
+    role: z.literal('brand'),
+    companyName: z.string().min(2).max(160).trim(),
+    city: z.string().min(2).max(80).trim(),
+    industryCategory: z.string().min(2).max(80).trim(),
+  }),
+]);
+
+export const loginSchema = z.object({
+  email: z.string().email().toLowerCase().trim(),
+  password: z.string().min(1, 'password is required'),
+});
+
+/* ------------------------------------------------------------- creators ---- */
+
+/** Query strings only ever carry text, so booleans arrive as "true"/"false". */
+const queryBool = z
+  .enum(['true', 'false'])
+  .transform((v) => v === 'true')
+  .optional();
+
+export const creatorSearchSchema = paginationSchema.extend({
+  q: z.string().trim().max(120).optional(),
+  tier: tierSchema.optional(),
+  category: categorySchema.optional(),
+  city: z.string().trim().max(80).optional(),
+  barterOpen: queryBool,
+  verifiedOnly: queryBool,
+  sort: creatorSortSchema.default('relevance'),
+});
+
+/**
+ * Creator profile update. Note what is absent and must stay absent: tier,
+ * followerCount, engagementRate, verifiedBadge, and every contact field.
+ * Those are either OAuth-derived (CLAUDE.md Rule 12) or admin-controlled.
+ * `.strict()` makes an attempt to send them a 400 rather than a silent no-op.
+ */
+export const creatorProfileUpdateSchema = z
+  .object({
+    displayName: z.string().min(2).max(80).trim().optional(),
+    bio: z.string().max(600).trim().optional(),
+    categories: z
+      .array(categorySchema)
+      .max(MAX_CATEGORIES_PER_CREATOR, `at most ${MAX_CATEGORIES_PER_CREATOR} categories`)
+      .refine((c) => new Set(c).size === c.length, 'categories must be unique')
+      .optional(),
+    barterOpen: z.boolean().optional(),
+    autoShareContact: z.boolean().optional(),
+    portfolioUrls: z.array(z.string().url()).max(12).optional(),
+    city: z.string().max(80).trim().optional(),
+  })
+  .strict();
+
+/**
+ * OAuth connect. The client sends only the authorization code it received from
+ * the provider — never a follower count, never a handle. Both are read from the
+ * provider's API server-side, which is what makes the tier non-self-reported
+ * (Rule 12).
+ */
+export const socialConnectSchema = z.object({
+  platform: socialPlatformSchema,
+  code: z.string().min(10, 'authorization code is required').max(2048),
+  redirectUri: z.string().url(),
+});
+
+export const socialDisconnectSchema = z.object({ platform: socialPlatformSchema });
+
+/** Gated fields live on their own route so they can never ride in on a profile PATCH. */
+export const creatorContactUpdateSchema = z
+  .object({
+    phone: z.string().regex(/^\+?[0-9\s-]{7,20}$/, 'invalid phone number').optional(),
+    email: z.string().email().optional(),
+  })
+  .strict();
+
+/* ------------------------------------------------------------ proposals ---- */
+
+export const createProposalSchema = z.object({
+  creatorId: objectIdSchema,
+  briefText: z.string().min(20, 'brief must be at least 20 characters').max(2000).trim(),
+});
+
+export const proposalIdParamSchema = z.object({ id: objectIdSchema });
+
+/** Idempotency-Key header for POST /api/proposals (V2 Section 12). */
+export const idempotencyKeySchema = z
+  .string()
+  .min(8, 'Idempotency-Key must be at least 8 characters')
+  .max(128)
+  .regex(/^[A-Za-z0-9_-]+$/, 'Idempotency-Key may contain letters, digits, - and _ only');
+
+/**
+ * A valid counteroffer — V2 Section 2.3: "a specific revision of
+ * price/compensation, deliverables and timing, with expiry and an explicit
+ * intent to discuss. No placeholder responses or text-only spam."
+ * It consumes the reserved credit, so every part is mandatory and structured.
+ */
+export const counterofferSchema = z
+  .object({
+    compensationType: z.enum(['cash', 'barter', 'hybrid']),
+    cashPaise: z.number().int().positive().max(1_000_000_000).optional(),
+    barterDescription: z.string().trim().min(10).max(500).optional(),
+    deliverables: z.string().trim().min(10, 'describe the deliverables').max(1000),
+    deliveryDays: z.number().int().min(1).max(365),
+    validDays: z.number().int().min(1).max(30),
+    message: z.string().trim().min(20, 'say what you want to discuss').max(2000),
+  })
+  .strict()
+  .superRefine((v, ctx) => {
+    if (v.compensationType !== 'barter' && v.cashPaise === undefined) {
+      ctx.addIssue({ code: 'custom', path: ['cashPaise'], message: 'cash amount is required' });
+    }
+    if (v.compensationType !== 'cash' && v.barterDescription === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['barterDescription'],
+        message: 'describe the barter value',
+      });
+    }
+  });
+export type CounterofferInput = z.infer<typeof counterofferSchema>;
+
+/* ------------------------------------------------------ contact control ---- */
+
+export const shareContactSchema = z.object({
+  sharedFields: z
+    .array(shareableContactFieldSchema)
+    .min(1, 'share at least one field')
+    .refine((f) => new Set(f).size === f.length, 'fields must be unique'),
+});
+
+export const createContactRequestSchema = z.object({
+  brandId: objectIdSchema,
+  messageText: z.string().min(10).max(2000).trim(),
+});
+
+/* ------------------------------------------------------------------ chat ---- */
+
+export const threadParamsSchema = z.object({
+  threadType: threadTypeSchema,
+  threadId: objectIdSchema,
+});
+
+export const postMessageSchema = z.object({
+  text: z.string().min(1).max(4000).trim(),
+});
+
+/* ----------------------------------------------------------- inferred ---- */
+
+export type SignupInput = z.infer<typeof signupSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;
+export type CreatorSearchInput = z.infer<typeof creatorSearchSchema>;
+export type CreatorProfileUpdateInput = z.infer<typeof creatorProfileUpdateSchema>;
+export type CreateProposalInput = z.infer<typeof createProposalSchema>;
+export type ShareContactInput = z.infer<typeof shareContactSchema>;
+export type CreateContactRequestInput = z.infer<typeof createContactRequestSchema>;
+export type PostMessageInput = z.infer<typeof postMessageSchema>;
+
+/* ------------------------------------------------- public view contract ---- */
+
+/**
+ * The exact shape a brand-role or anonymous caller may receive for a creator.
+ * `contact` is null unless a granted ContactReveal exists for that requester
+ * (CLAUDE.md Section 2). It is typed as nullable so a forgotten branch is a
+ * compile error in the web app rather than a silent leak.
+ */
+export interface PublicCreator {
+  id: string;
+  displayName: string;
+  bio: string;
+  categories: string[];
+  tier: string;
+  followerCount: number;
+  engagementRate: number;
+  barterOpen: boolean;
+  verifiedBadge: boolean;
+  portfolioUrls: string[];
+  city?: string;
+  platforms: string[]; // platform names only — never the handle
+  contact: { phone?: string; email?: string; handle?: string } | null;
+}
+
+export interface PublicCreatorList {
+  creators: PublicCreator[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+/**
+ * A creator's view of their own profile. This is the one shape that may carry
+ * the creator's own contact values — they are the data subject. It is returned
+ * only by GET /api/profile, which is creator-authenticated and scoped to self.
+ */
+export interface OwnCreatorProfile {
+  id: string;
+  displayName: string;
+  bio: string;
+  categories: string[];
+  tier: string;
+  followerCount: number;
+  engagementRate: number;
+  barterOpen: boolean;
+  autoShareContact: boolean;
+  autoShareAllowed: boolean;
+  verifiedBadge: boolean;
+  portfolioUrls: string[];
+  city?: string;
+  socialAccounts: Array<{
+    platform: string;
+    handle: string;
+    followerCount: number;
+    connectedAt: string;
+  }>;
+  phone?: string;
+  email?: string;
+}
+
+export type SocialConnectInput = z.infer<typeof socialConnectSchema>;
+
+/* -------------------------------------------------------------- payments ---- */
+
+/**
+ * The client names a pack, never a price. A client-supplied amount is a
+ * client-chosen price (CLAUDE.md Section 6.7).
+ */
+export const purchaseCreditsSchema = z.object({ packId: creditPackIdSchema });
+
+export const subscriptionCheckoutSchema = z.object({ plan: planSchema });
+
+/** Razorpay's client-side handler returns these three; all are verified server-side. */
+export const paymentConfirmSchema = z.object({
+  razorpayOrderId: z.string().min(1),
+  razorpayPaymentId: z.string().min(1),
+  razorpaySignature: z.string().min(1),
+});
+
+export const createEscrowSchema = z.object({
+  proposalId: objectIdSchema,
+  amountPaise: z.number().int().positive().max(100_000_000),
+});
+
+export type PurchaseCreditsInput = z.infer<typeof purchaseCreditsSchema>;
+export type SubscriptionCheckoutInput = z.infer<typeof subscriptionCheckoutSchema>;
+export type PaymentConfirmInput = z.infer<typeof paymentConfirmSchema>;
+export type CreateEscrowInput = z.infer<typeof createEscrowSchema>;
+
+export interface InvoiceView {
+  id: string;
+  invoiceNumber: string;
+  subtotalPaise: number;
+  gstPaise: number;
+  totalPaise: number;
+  gstRate: number;
+  placeOfSupply: string;
+  issuedAt: string;
+}
+
+/* ------------------------------------------------- brand view contracts ---- */
+
+/** The masked creator summary carried on a brand's own proposal. */
+export interface ProposalCreatorSummary {
+  id: string;
+  displayName: string;
+  tier: string;
+  followerCount: number;
+  categories: string[];
+  verifiedBadge: boolean;
+  city?: string;
+}
+
+export interface BrandProposal {
+  id: string;
+  creator: ProposalCreatorSummary;
+  briefText: string;
+  status: ProposalStatus;
+  creditSpent: number;
+  chargePath: 'spend' | 'reserve' | 'free';
+  /** Present when the proposal can lapse (protected credits). ISO string. */
+  expiresAt?: string;
+  counteroffer?: CounterofferView;
+  createdAt: string;
+  respondedAt?: string;
+  /**
+   * Null unless this creator granted a ContactReveal to this brand
+   * (CLAUDE.md Section 2). Present on the proposal, never on a directory listing.
+   */
+  contact: { phone?: string; email?: string; handle?: string } | null;
+}
+
+export interface BrandProposalList {
+  proposals: BrandProposal[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface CounterofferView {
+  compensationType: 'cash' | 'barter' | 'hybrid';
+  cashPaise?: number;
+  barterDescription?: string;
+  deliverables: string;
+  deliveryDays: number;
+  message: string;
+  validUntil: string;
+  createdAt: string;
+}
+
+/** Non-sensitive switches the web app needs to render the right flow. */
+export interface FeatureFlags {
+  protectedCredits: boolean;
+  autoShare: boolean;
+  escrow: boolean;
+  creatorOutreach: boolean;
+  responseWindowHours: number;
+}
+
+export interface CreditTransactionView {
+  type: 'purchase' | 'grant' | 'spend' | 'refund' | 'reserve' | 'consume' | 'release';
+  amount: number;
+  ref?: string;
+  createdAt: string;
+}
+
+export interface CreditBalance {
+  /** Spendable now. */
+  balance: number;
+  /** Held against pending proposals (protected credits); 0 under V1. */
+  reserved: number;
+  transactions: CreditTransactionView[];
+}
+
+export const proposalListSchema = paginationSchema.extend({
+  status: proposalStatusSchema.optional(),
+});
+
+export type ProposalListInput = z.infer<typeof proposalListSchema>;

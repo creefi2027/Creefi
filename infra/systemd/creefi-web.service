@@ -1,0 +1,19 @@
+# TEMPLATE — not executed in this environment.
+[Unit]
+Description=Creefi web (Next.js)
+After=creefi-api.service
+
+[Service]
+Type=simple
+User=creefi
+WorkingDirectory=/srv/creefi/current/apps/web
+Environment=NODE_ENV=production
+Environment=PORT=3000
+EnvironmentFile=/etc/creefi/web.env
+ExecStart=/usr/bin/npx next start -p 3000
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

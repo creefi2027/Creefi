@@ -1,0 +1,24 @@
+{
+  "name": "creefi",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace @creefi/web",
+    "build:web": "npm run build --workspace @creefi/web",
+    "start:web": "npm run start --workspace @creefi/web",
+    "dev:api": "npm run dev --workspace @creefi/api",
+    "build:api": "npm run build --workspace @creefi/api",
+    "start:api": "npm run start --workspace @creefi/api",
+    "seed": "npm run seed --workspace @creefi/api",
+    "test": "npm run test --workspace @creefi/api",
+    "typecheck": "npm run typecheck --workspace @creefi/api && npm run typecheck --workspace @creefi/web",
+    "dev:db": "bash scripts/dev/start-db.sh",
+    "stop:db": "bash scripts/dev/stop-db.sh",
+    "smoke": "node scripts/dev/smoke.mjs",
+    "build:shared": "npm run build --workspace @creefi/shared-types"
+  }
+}
