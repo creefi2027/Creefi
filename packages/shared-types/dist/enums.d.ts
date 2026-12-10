@@ -59,12 +59,15 @@ export declare const ROLES: readonly ["brand", "creator", "admin"];
 export declare const roleSchema: z.ZodEnum<["brand", "creator", "admin"]>;
 export type Role = (typeof ROLES)[number];
 /**
- * Proposal lifecycle. 'sent' is V2's PENDING and 'accepted' is V2's CONNECTED
- * (a valid counteroffer also connects). 'expired', 'withdrawn' and 'cancelled'
- * exist only under FEATURE_PROTECTED_CREDITS (ADR-0002); all three release the
- * reserved credit.
+ * Proposal lifecycle. 'sent' is V2's PENDING and 'accepted' is V2's CONNECTED.
+ * 'countered' (ADR-0006): the creator answered with terms; the credit stays
+ * locked and chat stays closed until the brand accepts the counter.
+ * 'expired', 'withdrawn' and 'cancelled' exist only under
+ * FEATURE_PROTECTED_CREDITS (ADR-0002); all three release the reserved credit.
  */
-export declare const PROPOSAL_STATUSES: readonly ["sent", "accepted", "declined", "expired", "withdrawn", "cancelled"];
+export declare const PROPOSAL_STATUSES: readonly ["sent", "countered", "accepted", "declined", "expired", "withdrawn", "cancelled"];
+/** Open requests: the credit is still locked and the pair cannot be re-requested. */
+export declare const OPEN_PROPOSAL_STATUSES: readonly ["sent", "countered"];
 /** Statuses from which no further transition is allowed. */
 export declare const TERMINAL_PROPOSAL_STATUSES: readonly string[];
 /**
@@ -79,7 +82,7 @@ export declare const CREDIT_TRANSACTION_TYPES: readonly ["purchase", "grant", "s
 export type CreditTransactionType = (typeof CREDIT_TRANSACTION_TYPES)[number];
 export declare const COMPENSATION_TYPES: readonly ["cash", "barter", "hybrid"];
 export type CompensationType = (typeof COMPENSATION_TYPES)[number];
-export declare const proposalStatusSchema: z.ZodEnum<["sent", "accepted", "declined", "expired", "withdrawn", "cancelled"]>;
+export declare const proposalStatusSchema: z.ZodEnum<["sent", "countered", "accepted", "declined", "expired", "withdrawn", "cancelled"]>;
 export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
 export declare const CONTACT_REQUEST_STATUSES: readonly ["open", "withdrawn", "declined"];
 export declare const contactRequestStatusSchema: z.ZodEnum<["open", "withdrawn", "declined"]>;

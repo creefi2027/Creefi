@@ -91,7 +91,7 @@ export function ConnectBeams({
       tag: "Brief sent",
       title: protectedCredits ? "Brand sends a brief, one credit reserved" : "Brand sends a brief for one credit",
       body: protectedCredits
-        ? `Used only if the creator accepts or counters within ${responseWindowHours} hours. Otherwise it comes back.`
+        ? `Locked, not spent: used only when the request is accepted within ${responseWindowHours} hours. Otherwise it comes back.`
         : "Charged on send, before any contact exists. No commission on the deal afterwards.",
     },
     {

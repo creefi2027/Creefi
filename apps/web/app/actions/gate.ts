@@ -151,9 +151,9 @@ export async function withdrawContactRequestAction(
 }
 
 /**
- * Structured counteroffer. Like accepting, it opens the chat and uses the
- * brand's reserved credit — so the API insists on real terms (price,
- * deliverables, timing, validity), never a placeholder.
+ * Structured counteroffer (ADR-0006). The brand's credit stays locked and the
+ * chat stays closed until the brand accepts the counter — so the API insists
+ * on real terms (price, deliverables, timing, validity), never a placeholder.
  */
 export async function counterofferAction(
   _prev: GateState,
@@ -182,7 +182,7 @@ export async function counterofferAction(
   try {
     await apiPost(`/proposals/${id}/counteroffer`, payload);
     refreshCreator();
-    return { ok: true, message: "Counteroffer sent. The chat is open so you can work out the details." };
+    return { ok: true, message: "Counteroffer sent. Chat opens if the brand accepts your terms." };
   } catch (err) {
     return toState(err, "Could not send the counteroffer.");
   }

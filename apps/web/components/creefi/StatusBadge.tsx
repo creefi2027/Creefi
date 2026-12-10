@@ -41,6 +41,7 @@ export function StatusBadge({
 /** Proposal lifecycle — V1 statuses plus the protected-credit terminal states. */
 export const PROPOSAL_TONES: Record<string, StatusTone> = {
   sent: "warning",
+  countered: "info",
   accepted: "success",
   declined: "danger",
   expired: "neutral",
@@ -52,6 +53,7 @@ export const PROPOSAL_TONES: Record<string, StatusTone> = {
 /** Human labels — the raw status is an API value, not copy. */
 export const PROPOSAL_LABELS: Record<string, string> = {
   sent: "Awaiting reply",
+  countered: "Counteroffer",
   accepted: "Connected",
   declined: "Declined",
   expired: "Expired",

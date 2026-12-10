@@ -370,6 +370,9 @@ export interface CounterofferView {
   message: string;
   validUntil: string;
   createdAt: string;
+  /** The brand's answer to the counter (ADR-0006); absent while it is open. */
+  decision?: 'accepted' | 'declined';
+  decidedAt?: string;
 }
 
 /** Non-sensitive switches the web app needs to render the right flow. */

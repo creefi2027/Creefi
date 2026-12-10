@@ -20,8 +20,10 @@ import { maybeAutoShareOnAccept } from './contactReveal';
  * Protected-credit proposal lifecycle — ADR-0002, master plan Section 2.3.
  *
  *   send            → reserve 1 credit (or free, if already connected)
- *   accept/counter  → consume the reservation, unlock chat
- *   decline/withdraw/expire/cancel → release the reservation
+ *   accept          → consume the reservation, unlock chat
+ *   counter         → status 'countered'; credit STAYS reserved (ADR-0006)
+ *   brand accepts counter → consume, unlock chat
+ *   decline/withdraw/expire/cancel/brand declines counter → release
  *
  * Every transition is one transaction. Each step guards on the state it
  * expects (proposal `status: 'sent'`, reservation `status: 'reserved'`,
@@ -43,6 +45,8 @@ const NOT_EXPIRED = t({
 const IS_EXPIRED = t({
   $and: [{ $ne: [{ $type: '$expiresAt' }, 'missing'] }, { $lte: ['$expiresAt', '$$NOW'] }],
 });
+/** Open requests whose credit is still locked: awaiting the creator or the brand. */
+const OPEN = t({ $in: ['sent', 'countered'] });
 
 async function inTransaction<T>(fn: (session: ClientSession) => Promise<T>): Promise<T> {
   const session = await mongoose.startSession();
@@ -139,7 +143,7 @@ export async function sendProtectedProposal(input: SendInput): Promise<SendResul
         {
           brandId: input.brandId,
           creatorId: input.creatorId,
-          status: 'sent',
+          status: OPEN,
           $expr: IS_EXPIRED,
         },
         [{ $set: { status: 'expired', respondedAt: '$$NOW' } }],
@@ -150,7 +154,7 @@ export async function sendProtectedProposal(input: SendInput): Promise<SendResul
       const pending = await Proposal.exists({
         brandId: input.brandId,
         creatorId: input.creatorId,
-        status: 'sent',
+        status: OPEN,
       }).session(session);
       if (pending) throw new DuplicatePendingError();
 
@@ -306,7 +310,7 @@ async function settleReservation(
 /** Works out why a guarded update matched nothing, for a precise error. */
 async function explainMiss(
   proposalId: string,
-  owner: { creatorId?: string; brandId?: string },
+  owner: { creatorId?: string; brandId?: string; expect?: 'sent' | 'countered' },
 ): Promise<never> {
   const p = await Proposal.findById(proposalId).select('status creatorId brandId expiresAt');
   if (!p) throw new NotFoundError('Proposal not found');
@@ -318,8 +322,15 @@ async function explainMiss(
   if (owner.brandId && p.brandId.toString() !== owner.brandId) {
     throw new NotFoundError('Proposal not found');
   }
-  if (p.status === 'sent') throw new RequestExpiredError();
   if (p.status === 'expired') throw new RequestExpiredError();
+  // Still in the state the caller needed, so the guard failed on the deadline.
+  if (owner.expect && p.status === owner.expect) throw new RequestExpiredError();
+  if (p.status === 'countered') {
+    throw new ConflictError('The creator already sent a counteroffer; it is with the brand now');
+  }
+  if (p.status === 'sent') {
+    throw owner.expect ? new ConflictError('There is no counteroffer to answer yet') : new RequestExpiredError();
+  }
   throw new ConflictError(`This proposal was already ${p.status}`);
 }
 
@@ -372,26 +383,28 @@ export async function acceptProposal(
 }
 
 /**
- * Structured counteroffer — connects the thread and consumes the credit, like
- * accept (V2 Section 2.3). Never auto-shares contact: sharing stays a separate
- * explicit act.
+ * Structured counteroffer (ADR-0006). The proposal becomes 'countered' and the
+ * brand's credit STAYS reserved; chat stays closed. The deadline becomes the
+ * counter's validUntil (DB time), so an unanswered counter lapses through the
+ * same expiry sweep and its credit returns. Never auto-shares contact.
  */
 export async function counterProposal(
   proposalId: string,
   creatorProfileId: string,
   offer: CounterofferInput,
-): Promise<{ proposal: ProposalDoc; creditConsumed: boolean }> {
+): Promise<{ proposal: ProposalDoc; creditConsumed: false }> {
   if (!features().protectedCredits) throw new FeatureDisabledError('Counteroffers');
 
   const validMs = ms(offer.validDays * 24);
-  const result = await inTransaction(async (session) => {
-    const proposal = await Proposal.findOneAndUpdate(
+  const proposal = await inTransaction(async (session) =>
+    Proposal.findOneAndUpdate(
       { _id: proposalId, creatorId: creatorProfileId, status: 'sent', $expr: NOT_EXPIRED },
       [
         {
           $set: {
-            status: 'accepted',
+            status: 'countered',
             respondedAt: '$$NOW',
+            expiresAt: { $add: ['$$NOW', validMs] },
             counteroffer: {
               compensationType: { $literal: offer.compensationType },
               ...(offer.cashPaise !== undefined ? { cashPaise: offer.cashPaise } : {}),
@@ -410,13 +423,10 @@ export async function counterProposal(
         },
       ],
       { new: true, session },
-    );
-    if (!proposal) return null;
-    const creditConsumed = await settleReservation(proposal, 'consume', 'countered', session);
-    return { proposal, creditConsumed };
-  });
-  if (!result) return explainMiss(proposalId, { creatorId: creatorProfileId });
-  return result;
+    ),
+  );
+  if (!proposal) return explainMiss(proposalId, { creatorId: creatorProfileId });
+  return { proposal, creditConsumed: false };
 }
 
 /** Decline. Under protected credits the brand's credit is returned. */
@@ -440,7 +450,7 @@ export async function declineProposal(
 
 /* ------------------------------------------------------------ brand side ---- */
 
-/** Brand withdraws a pending request; reserved credit returns. */
+/** Brand withdraws an open request (sent or countered); reserved credit returns. */
 export async function withdrawProposal(
   proposalId: string,
   brandId: string,
@@ -450,7 +460,7 @@ export async function withdrawProposal(
   // V1 charge-on-send proposals are never withdrawable — that credit is spent.
   const result = await inTransaction(async (session) => {
     const proposal = await Proposal.findOneAndUpdate(
-      { _id: proposalId, brandId, status: 'sent', chargePath: t({ $in: ['reserve', 'free'] }) },
+      { _id: proposalId, brandId, status: OPEN, chargePath: t({ $in: ['reserve', 'free'] }) },
       [{ $set: { status: 'withdrawn', respondedAt: '$$NOW' } }],
       { new: true, session },
     );
@@ -473,6 +483,66 @@ export async function withdrawProposal(
   return result;
 }
 
+/**
+ * Brand accepts the creator's counteroffer (ADR-0006): the reservation is
+ * consumed now, the thread connects and chat unlocks. Valid only while the
+ * counter is open by DB time. Never auto-shares contact.
+ */
+export async function acceptCounteroffer(
+  proposalId: string,
+  brandId: string,
+): Promise<{ proposal: ProposalDoc; creditConsumed: boolean }> {
+  const result = await inTransaction(async (session) => {
+    const proposal = await Proposal.findOneAndUpdate(
+      { _id: proposalId, brandId, status: 'countered', $expr: NOT_EXPIRED },
+      [
+        {
+          $set: {
+            status: 'accepted',
+            'counteroffer.decision': 'accepted',
+            'counteroffer.decidedAt': '$$NOW',
+          },
+        },
+      ],
+      { new: true, session },
+    );
+    if (!proposal) return null;
+    const creditConsumed = await settleReservation(proposal, 'consume', 'counter-accepted', session);
+    return { proposal, creditConsumed };
+  });
+  if (!result) return explainMiss(proposalId, { brandId, expect: 'countered' });
+  return result;
+}
+
+/** Brand declines the counteroffer: the request closes and the credit returns. */
+export async function declineCounteroffer(
+  proposalId: string,
+  brandId: string,
+): Promise<{ proposal: ProposalDoc; creditReleased: boolean }> {
+  const result = await inTransaction(async (session) => {
+    // No deadline guard: declining a lapsed counter just closes it early; the
+    // credit is released either way and exactly once.
+    const proposal = await Proposal.findOneAndUpdate(
+      { _id: proposalId, brandId, status: 'countered' },
+      [
+        {
+          $set: {
+            status: 'declined',
+            'counteroffer.decision': 'declined',
+            'counteroffer.decidedAt': '$$NOW',
+          },
+        },
+      ],
+      { new: true, session },
+    );
+    if (!proposal) return null;
+    const creditReleased = await settleReservation(proposal, 'release', 'counter-declined', session);
+    return { proposal, creditReleased };
+  });
+  if (!result) return explainMiss(proposalId, { brandId, expect: 'countered' });
+  return result;
+}
+
 /* ------------------------------------------------------------ expiry job ---- */
 
 /**
@@ -487,7 +557,7 @@ export async function expireDueProposals(
   // Plain range on expiresAt so the (status, expiresAt) index is used; the
   // authoritative DB-time check is repeated inside each transaction.
   const due = await Proposal.find({
-    status: 'sent',
+    status: OPEN,
     expiresAt: t({ $lte: new Date() }),
     $expr: IS_EXPIRED,
   })
@@ -501,7 +571,7 @@ export async function expireDueProposals(
     try {
       const done = await inTransaction(async (session) => {
         const proposal = await Proposal.findOneAndUpdate(
-          { _id, status: 'sent', $expr: IS_EXPIRED },
+          { _id, status: OPEN, $expr: IS_EXPIRED },
           [{ $set: { status: 'expired', respondedAt: '$$NOW' } }],
           { new: true, session },
         );

@@ -45,7 +45,7 @@ function brandSteps(flags: FeatureFlags): Step[] {
       icon: CoinsIcon,
       title: flags.protectedCredits ? "Reserve one credit to propose" : "Spend one credit to propose",
       body: flags.protectedCredits
-        ? `Write a brief and send it to one specific creator. 1 credit is reserved when you send a request and used only if the creator accepts or counters within ${flags.responseWindowHours} hours; otherwise it returns to your balance (as credit, not cash).`
+        ? `Write a brief and send it to one specific creator. 1 credit is reserved when you send a request and used only when the request is accepted (a counteroffer keeps it locked until you accept the new terms); if nobody accepts within ${flags.responseWindowHours} hours it returns to your balance (as credit, not cash).`
         : "Write a brief and send it to one specific creator. The credit is charged on send, whether they accept or decline. That is deliberate: it is the only toll on the platform, and it lands before any contact exists.",
     },
     {
@@ -163,7 +163,7 @@ export default async function HowItWorksPage() {
       title: flags.creatorOutreach
         ? "A creator reaching out first opens a chat too."
         : flags.protectedCredits
-          ? "A counteroffer opens a chat too."
+          ? "A counteroffer keeps your credit locked; accept the new terms and the chat opens."
           : "A chat is never a contact handover.",
       body: flags.autoShare
         ? "Starting a conversation is not a handover. Auto-share deliberately does not apply on that path, whatever the creator's tier or settings."
@@ -182,7 +182,7 @@ export default async function HowItWorksPage() {
           title="One toll, paid before anyone has your number"
           description={`${
             flags.protectedCredits
-              ? "Creefi charges a brand a credit when a creator accepts or counters their proposal."
+              ? "Creefi charges a brand a credit only when a proposal is accepted — by the creator, or by the brand accepting a counter."
               : "Creefi charges a brand a credit to send a proposal."
           } That is the whole business model. There is no commission on the deal you go on to agree, because once contact is shared the platform cannot see it — and should not pretend otherwise.`}
           divider="connector"

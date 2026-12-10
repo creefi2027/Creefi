@@ -85,7 +85,7 @@ const base = await balance();
 
 const BRIEF = `Smoke ${new Date().toISOString()}: one reel + three stories for our Park Street launch.`;
 
-// --- T13 reserve → counteroffer consumes
+// --- T13 reserve → counteroffer keeps it locked → brand accepts → consumed
 const k1 = key();
 const sent = await call('POST', '/proposals', {
   token: brand,
@@ -122,15 +122,33 @@ const counter = await call('POST', `/proposals/${sent.body.proposalId}/counterof
     message: 'Happy to do it — can we shoot on Saturday afternoon instead?',
   },
 });
-check(counter.status === 200 && counter.body.chatUnlocked, 'creator counteroffer connects', counter.body);
+check(
+  counter.status === 200 && counter.body.status === 'countered' && !counter.body.chatUnlocked,
+  'creator counteroffer: countered, chat still closed',
+  counter.body,
+);
 const afterCounter = await balance();
-check(afterCounter.reserved === base.reserved, 'reservation consumed', afterCounter);
+check(
+  afterCounter.reserved === afterSend.reserved && afterCounter.balance === afterSend.balance,
+  'counter keeps the credit locked (ADR-0006)',
+  afterCounter,
+);
+const early = await call('POST', `/chat/proposal/${sent.body.proposalId}/messages`, {
+  token: brand,
+  body: { text: 'Can we talk first?' },
+});
+check(early.status === 403, 'chat locked while countered', early.body);
+
+const takeCounter = await call('POST', `/proposals/${sent.body.proposalId}/counter/accept`, { token: brand });
+check(takeCounter.status === 200 && takeCounter.body.chatUnlocked, 'brand accepts counter', takeCounter.body);
+const afterTake = await balance();
+check(afterTake.reserved === base.reserved, 'reservation consumed on brand accept', afterTake);
 
 const chat = await call('POST', `/chat/proposal/${sent.body.proposalId}/messages`, {
   token: brand,
   body: { text: 'Saturday works for us. See you then!' },
 });
-check(chat.status === 201, 'chat open after counteroffer', chat.body);
+check(chat.status === 201, 'chat open after counter accepted', chat.body);
 
 const mine = await call('GET', '/proposals?limit=50', { token: brand });
 const row = mine.body.proposals.find((p) => p.id === sent.body.proposalId);

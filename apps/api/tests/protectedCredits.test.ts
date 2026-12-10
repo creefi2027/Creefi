@@ -251,21 +251,153 @@ describe('T20 expiry and counteroffers', () => {
     await expectReconciled();
   });
 
-  it('a valid counteroffer connects, consumes once and stores text literally', async () => {
+  it('a counteroffer keeps the credit locked and chat closed (ADR-0006)', async () => {
     await fund(1);
     const { body } = await send();
     const res = await creatorPost(`/api/proposals/${body.proposalId}/counteroffer`, validCounter);
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ status: 'accepted', chatUnlocked: true, creditConsumed: true });
+    expect(res.body).toMatchObject({ status: 'countered', chatUnlocked: false, creditConsumed: false });
     expect(res.body.counteroffer.message).toBe(validCounter.message);
     expect(res.body.counteroffer.cashPaise).toBe(1_500_000);
-    expect(await wallet()).toEqual({ balance: 0, reserved: 0 });
+    expect(await wallet()).toEqual({ balance: 0, reserved: 1 });
+    expect((await CreditReservation.findOne({ proposalId: body.proposalId }))?.status).toBe('reserved');
+
+    // Deadline moved to the counter's validUntil.
+    const p = await Proposal.findById(body.proposalId);
+    expect(p?.expiresAt?.toISOString()).toBe(p?.counteroffer?.validUntil.toISOString());
+
+    // Chat stays locked for both parties until the brand accepts.
+    const chat = await creatorPost(`/api/chat/proposal/${body.proposalId}/messages`, { text: 'Hello there' });
+    expect(chat.status).toBe(403);
+    const brandChat = await request(app)
+      .post(`/api/chat/proposal/${body.proposalId}/messages`)
+      .set('Authorization', brand.auth)
+      .send({ text: 'Hello there' });
+    expect(brandChat.status).toBe(403);
 
     const list = await request(app).get('/api/proposals').set('Authorization', brand.auth);
+    expect(list.body.proposals[0].status).toBe('countered');
     expect(list.body.proposals[0].counteroffer.deliverables).toBe(validCounter.deliverables);
     // Countering is not consent to reveal contact.
     expect(list.body.proposals[0].contact).toBeNull();
+
+    // The creator cannot then accept or decline their own counter.
+    expect((await creatorPost(`/api/proposals/${body.proposalId}/accept`)).status).toBe(409);
+    expect((await creatorPost(`/api/proposals/${body.proposalId}/decline`)).status).toBe(409);
+    expect(await wallet()).toEqual({ balance: 0, reserved: 1 });
     await expectReconciled();
+  });
+
+  it('brand accepts the counter: credit consumed once, chat unlocks, no contact', async () => {
+    await fund(1);
+    const { body } = await send();
+    await creatorPost(`/api/proposals/${body.proposalId}/counteroffer`, validCounter);
+    const acc = await request(app)
+      .post(`/api/proposals/${body.proposalId}/counter/accept`)
+      .set('Authorization', brand.auth);
+    expect(acc.status).toBe(200);
+    expect(acc.body).toMatchObject({ status: 'accepted', chatUnlocked: true, creditConsumed: true });
+    expect(acc.body.counteroffer.decision).toBe('accepted');
+    expect(await wallet()).toEqual({ balance: 0, reserved: 0 });
+    expect((await Proposal.findById(body.proposalId))?.creditSpent).toBe(1);
+    expect((await CreditReservation.findOne({ proposalId: body.proposalId }))?.settleReason).toBe(
+      'counter-accepted',
+    );
+
+    const msg = await creatorPost(`/api/chat/proposal/${body.proposalId}/messages`, { text: 'Great, see you Saturday' });
+    expect(msg.status).toBe(201);
+
+    const again = await request(app)
+      .post(`/api/proposals/${body.proposalId}/counter/accept`)
+      .set('Authorization', brand.auth);
+    expect(again.status).toBe(409);
+    const list = await request(app).get('/api/proposals').set('Authorization', brand.auth);
+    expect(list.body.proposals[0].contact).toBeNull();
+    await expectReconciled();
+  });
+
+  it('brand declines the counter: credit released, request closed', async () => {
+    await fund(1);
+    const { body } = await send();
+    await creatorPost(`/api/proposals/${body.proposalId}/counteroffer`, validCounter);
+    const dec = await request(app)
+      .post(`/api/proposals/${body.proposalId}/counter/decline`)
+      .set('Authorization', brand.auth);
+    expect(dec.status).toBe(200);
+    expect(dec.body).toMatchObject({ status: 'declined', creditReleased: true });
+    expect(await wallet()).toEqual({ balance: 1, reserved: 0 });
+    expect((await Proposal.findById(body.proposalId))?.counteroffer?.decision).toBe('declined');
+    // Accepting afterwards moves nothing.
+    const late = await request(app)
+      .post(`/api/proposals/${body.proposalId}/counter/accept`)
+      .set('Authorization', brand.auth);
+    expect(late.status).toBe(409);
+    expect(await wallet()).toEqual({ balance: 1, reserved: 0 });
+    await expectReconciled();
+  });
+
+  it('a lapsed counter cannot be accepted and the sweep returns the credit', async () => {
+    await fund(1);
+    const { body } = await send();
+    await creatorPost(`/api/proposals/${body.proposalId}/counteroffer`, validCounter);
+    await backdate(body.proposalId);
+    const acc = await request(app)
+      .post(`/api/proposals/${body.proposalId}/counter/accept`)
+      .set('Authorization', brand.auth);
+    expect(acc.status).toBe(409);
+    expect(acc.body.error.code).toBe('REQUEST_EXPIRED');
+    expect(await wallet()).toEqual({ balance: 0, reserved: 1 });
+    expect(await lifecycle.expireDueProposals()).toMatchObject({ expired: 1, failed: 0 });
+    expect((await Proposal.findById(body.proposalId))?.status).toBe('expired');
+    expect(await wallet()).toEqual({ balance: 1, reserved: 0 });
+    await expectReconciled();
+  });
+
+  it('an open counter blocks a repeat request; withdraw releases it', async () => {
+    await fund(2);
+    const { body } = await send();
+    await creatorPost(`/api/proposals/${body.proposalId}/counteroffer`, validCounter);
+    const dup = await send();
+    expect(dup.status).toBe(409);
+    expect(dup.body.error.code).toBe('DUPLICATE_PENDING');
+    expect(await wallet()).toEqual({ balance: 1, reserved: 1 });
+
+    const wd = await request(app)
+      .post(`/api/proposals/${body.proposalId}/withdraw`)
+      .set('Authorization', brand.auth);
+    expect(wd.status).toBe(200);
+    expect(wd.body).toMatchObject({ status: 'withdrawn', creditReleased: true });
+    expect(await wallet()).toEqual({ balance: 2, reserved: 0 });
+    await expectReconciled();
+  });
+
+  it('racing accept and decline of one counter: exactly one wins', async () => {
+    await fund(1);
+    const { body } = await send();
+    await creatorPost(`/api/proposals/${body.proposalId}/counteroffer`, validCounter);
+    const [a, d] = await Promise.all([
+      request(app).post(`/api/proposals/${body.proposalId}/counter/accept`).set('Authorization', brand.auth),
+      request(app).post(`/api/proposals/${body.proposalId}/counter/decline`).set('Authorization', brand.auth),
+    ]);
+    expect([a.status, d.status].sort()).toEqual([200, 409]);
+    const w = await wallet();
+    expect(w.reserved).toBe(0);
+    expect(w.balance).toBe(a.status === 200 ? 0 : 1);
+    await expectReconciled();
+  });
+
+  it('another brand cannot answer this counter (404, no existence leak)', async () => {
+    await fund(1);
+    const { body } = await send();
+    await creatorPost(`/api/proposals/${body.proposalId}/counteroffer`, validCounter);
+    const other = await makeBrand();
+    for (const path of ['accept', 'decline']) {
+      const r = await request(app)
+        .post(`/api/proposals/${body.proposalId}/counter/${path}`)
+        .set('Authorization', other.auth);
+      expect(r.status).toBe(404);
+    }
+    expect(await wallet()).toEqual({ balance: 0, reserved: 1 });
   });
 
   it('placeholder counteroffers are rejected without moving credit', async () => {
@@ -528,6 +660,12 @@ describe('security review regressions (2026-12-10)', () => {
     expect((await as(brand, 'post', `/api/proposals/${id}/counteroffer`, validCounter)).status).toBe(403);
     expect((await as(admin, 'post', `/api/proposals/${id}/counteroffer`, validCounter)).status).toBe(403);
     expect((await request(app).post(`/api/proposals/${id}/counteroffer`).send(validCounter)).status).toBe(401);
+    // counter accept/decline: brand only
+    for (const path of ['accept', 'decline']) {
+      expect((await as(creator, 'post', `/api/proposals/${id}/counter/${path}`)).status).toBe(403);
+      expect((await as(admin, 'post', `/api/proposals/${id}/counter/${path}`)).status).toBe(403);
+      expect((await request(app).post(`/api/proposals/${id}/counter/${path}`)).status).toBe(401);
+    }
     // reconciliation: admin only
     expect((await as(brand, 'get', '/api/admin/credit-reconciliation')).status).toBe(403);
     expect((await as(creator, 'get', '/api/admin/credit-reconciliation')).status).toBe(403);

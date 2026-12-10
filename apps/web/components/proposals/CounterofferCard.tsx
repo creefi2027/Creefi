@@ -8,6 +8,8 @@ export interface CounterofferView {
   deliveryDays: number;
   message: string;
   validUntil: string;
+  decision?: "accepted" | "declined";
+  decidedAt?: string;
 }
 
 const rupees = (paise: number) =>

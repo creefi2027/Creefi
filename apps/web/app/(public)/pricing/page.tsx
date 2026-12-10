@@ -67,14 +67,14 @@ const PLANS = [
 /** When a credit leaves the wallet depends on the protected-credits switch. */
 function chargeRule(flags: FeatureFlags): string {
   return flags.protectedCredits
-    ? `1 credit is reserved when you send a request and used only if the creator accepts or counters within ${flags.responseWindowHours} hours; otherwise it returns to your balance (as credit, not cash).`
+    ? `1 credit is reserved when you send a request and used only when the request is accepted (a counteroffer keeps it locked until you accept the new terms); if nobody accepts within ${flags.responseWindowHours} hours it returns to your balance (as credit, not cash).`
     : "One credit is charged each time you send a proposal, on send, whether the creator accepts or declines.";
 }
 
 function whatWeCharge(flags: FeatureFlags): string[] {
   return [
     flags.protectedCredits
-      ? `One credit per proposal — reserved on send, used only if the creator accepts or counters within ${flags.responseWindowHours} hours`
+      ? `One credit per proposal — reserved on send, used only once the request is accepted, within ${flags.responseWindowHours} hours`
       : "One credit each time a brand sends a proposal, charged on send",
     "Monthly subscription plans that bundle credits",
     "A flat convenience fee if both sides opt into escrow",
@@ -94,7 +94,7 @@ function faq(flags: FeatureFlags) {
     {
       q: "What happens to my credit if the creator declines?",
       a: flags.protectedCredits
-        ? `It returns to your balance. 1 credit is reserved when you send a request and used only if the creator accepts or counters within ${flags.responseWindowHours} hours; otherwise it returns to your balance (as credit, not cash).`
+        ? `It returns to your balance. 1 credit is reserved when you send a request and used only when the request is accepted (a counteroffer keeps it locked until you accept the new terms); if nobody accepts within ${flags.responseWindowHours} hours it returns to your balance (as credit, not cash).`
         : "It is spent. The credit pays for the ask, not the outcome — it is charged the moment you send, before the creator has seen it. That is what keeps the toll enforceable and what keeps inboxes from filling with costless volume.",
     },
     {

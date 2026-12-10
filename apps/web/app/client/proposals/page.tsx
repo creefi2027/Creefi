@@ -8,6 +8,7 @@ import { GatedContactCard } from "@/components/creators/GatedContactCard";
 import { StatusBadge, PROPOSAL_LABELS, PROPOSAL_TONES } from "@/components/creefi/StatusBadge";
 import { CounterofferCard, type CounterofferView } from "@/components/proposals/CounterofferCard";
 import { WithdrawButton } from "@/components/proposals/WithdrawButton";
+import { CounterDecision } from "@/components/proposals/CounterDecision";
 import { getFeatures } from "@/lib/features";
 import { TierBadge } from "@/components/creefi/TierBadge";
 import { ApiError, apiGet } from "@/lib/apiServer";
@@ -26,7 +27,7 @@ interface BrandProposal {
     city?: string;
   };
   briefText: string;
-  status: "sent" | "accepted" | "declined" | "expired" | "withdrawn" | "cancelled";
+  status: "sent" | "countered" | "accepted" | "declined" | "expired" | "withdrawn" | "cancelled";
   creditSpent: number;
   chargePath: "spend" | "reserve" | "free";
   expiresAt?: string;
@@ -45,6 +46,7 @@ interface BrandProposalList {
 const STATUSES = [
   { value: "", label: "All" },
   { value: "sent", label: "Awaiting reply" },
+  { value: "countered", label: "Counteroffers" },
   { value: "accepted", label: "Connected" },
   { value: "declined", label: "Declined" },
   { value: "expired", label: "Expired" },
@@ -55,8 +57,9 @@ const STATUSES = [
 function creditNote(row: BrandProposal): string {
   if (row.chargePath === "free") return "Free — you are already connected with this creator.";
   if (row.chargePath === "spend") return "1 credit spent on send.";
-  if (row.status === "sent") return "1 credit reserved. Used only if they accept or counter.";
-  if (row.status === "accepted") return "1 credit used — the creator connected.";
+  if (row.status === "sent") return "1 credit locked. Used only if the creator accepts.";
+  if (row.status === "countered") return "1 credit still locked. Used only if you accept the counter.";
+  if (row.status === "accepted") return "1 credit used — you are connected.";
   return "Reserved credit returned to your balance.";
 }
 
@@ -178,6 +181,10 @@ export default async function ClientProposalsPage({
 
                     {row.counteroffer && <CounterofferCard offer={row.counteroffer} />}
 
+                    {row.status === "countered" && (
+                      <CounterDecision proposalId={row.id} validUntil={row.expiresAt} />
+                    )}
+
                     {row.status === "sent" && flags.protectedCredits && (
                       <WithdrawButton proposalId={row.id} />
                     )}
@@ -204,6 +211,8 @@ export default async function ClientProposalsPage({
                     <div className="flex items-center justify-center rounded-xl border border-dashed border-border bg-muted/40 p-6 text-center text-sm text-muted-foreground">
                       {row.status === "sent"
                         ? "Chat and contact stay closed until the creator accepts."
+                        : row.status === "countered"
+                          ? "The creator proposed new terms. Chat opens if you accept them."
                         : row.chargePath === "spend"
                           ? "This proposal was declined. The credit was spent on send."
                           : "Closed without connecting. Nothing was shared."}

@@ -18,6 +18,9 @@ export interface Counteroffer {
   message: string;
   validUntil: Date;
   createdAt: Date;
+  /** The brand's answer (ADR-0006). Absent while the counter is open. */
+  decision?: 'accepted' | 'declined';
+  decidedAt?: Date;
 }
 
 export interface ProposalDoc extends Document<Types.ObjectId> {
@@ -49,6 +52,8 @@ const CounterofferSchema = new Schema<Counteroffer>(
     message: { type: String, required: true, trim: true, maxlength: 2000 },
     validUntil: { type: Date, required: true },
     createdAt: { type: Date, required: true },
+    decision: { type: String, enum: ['accepted', 'declined'] },
+    decidedAt: { type: Date },
   },
   { _id: false },
 );
@@ -83,6 +88,8 @@ ProposalSchema.index(
 );
 // At most one pending protected request per brand+creator (V2 DUPLICATE_PENDING).
 // expiresAt exists only on protected proposals, so V1 behaviour is untouched.
+// A 'countered' proposal can only come from a 'sent' one, so this index plus
+// the in-transaction open-request check (sent OR countered) covers ADR-0006.
 ProposalSchema.index(
   { brandId: 1, creatorId: 1 },
   {

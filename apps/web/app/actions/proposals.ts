@@ -109,3 +109,37 @@ export async function withdrawProposalAction(
     return { error: err instanceof ApiError ? err.message : "Could not withdraw this request." };
   }
 }
+
+/**
+ * Answer a creator's counteroffer (ADR-0006). Accepting uses the locked credit
+ * and opens the chat; declining returns the credit. Contact is never shared
+ * by either — only the creator can do that.
+ */
+export async function counterDecisionAction(
+  _prev: WithdrawState,
+  formData: FormData,
+): Promise<WithdrawState> {
+  const id = objectIdFrom(formData, "proposalId");
+  const decision = formData.get("decision");
+  if (!id || (decision !== "accept" && decision !== "decline")) {
+    return { error: "That request is not valid. Refresh and try again." };
+  }
+  try {
+    if (decision === "accept") {
+      await apiPost(`/proposals/${id}/counter/accept`, {});
+      refreshBrand();
+      revalidatePath(`/chat/proposal/${id}`);
+      return { ok: true, message: "Counter accepted. 1 credit used — the chat is open." };
+    }
+    const res = await apiPost<{ creditReleased: boolean }>(`/proposals/${id}/counter/decline`, {});
+    refreshBrand();
+    return {
+      ok: true,
+      message: res.creditReleased
+        ? "Counter declined. The reserved credit is back in your balance."
+        : "Counter declined.",
+    };
+  } catch (err) {
+    return { error: err instanceof ApiError ? err.message : "Could not answer this counteroffer." };
+  }
+}

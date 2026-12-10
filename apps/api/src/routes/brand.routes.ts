@@ -29,7 +29,12 @@ import {
   ValidationError,
 } from '../lib/errors';
 import { features } from '../config/features';
-import { sendProtectedProposal, withdrawProposal } from '../services/proposalLifecycle';
+import {
+  acceptCounteroffer,
+  declineCounteroffer,
+  sendProtectedProposal,
+  withdrawProposal,
+} from '../services/proposalLifecycle';
 import { listBrandContactRequests } from '../services/creatorInbox';
 import { GatewayError } from '../services/payments/gateway';
 import { createCreditPackOrder, createSubscriptionOrder } from '../services/payments/purchases';
@@ -39,7 +44,7 @@ import { getPricingConfig } from '../services/payments/pricingConfig';
 import { CreatorProfile } from '../models/CreatorProfile';
 import { CreditWallet } from '../models/CreditWallet';
 import { spendCreditAndCreateProposal } from '../services/creditLedger';
-import { listBrandProposals } from '../services/proposalQueries';
+import { counterofferView, listBrandProposals } from '../services/proposalQueries';
 
 /**
  * Brand surface — CLAUDE.md Section 5.
@@ -131,6 +136,49 @@ brandRouter.post(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { proposal, creditReleased } = await withdrawProposal(
+        req.params.id as string,
+        req.user!.brandProfileId!,
+      );
+      res.json({ status: proposal.status, creditReleased });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+/**
+ * Answer a creator's counteroffer (ADR-0006). Accept consumes the locked
+ * credit and unlocks chat; decline releases it. Contact is never shared here.
+ */
+brandRouter.post(
+  '/proposals/:id/counter/accept',
+  ...brandOnly,
+  validateParams(z.object({ id: objectIdSchema })),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { proposal, creditConsumed } = await acceptCounteroffer(
+        req.params.id as string,
+        req.user!.brandProfileId!,
+      );
+      res.json({
+        status: proposal.status,
+        chatUnlocked: true,
+        creditConsumed,
+        counteroffer: proposal.counteroffer ? counterofferView(proposal.counteroffer) : null,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+brandRouter.post(
+  '/proposals/:id/counter/decline',
+  ...brandOnly,
+  validateParams(z.object({ id: objectIdSchema })),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { proposal, creditReleased } = await declineCounteroffer(
         req.params.id as string,
         req.user!.brandProfileId!,
       );

@@ -6,7 +6,10 @@ export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
 
 export const SETTLE_REASONS = [
   'accepted',
+  // Legacy (pre ADR-0006): a counter consumed on the spot.
   'countered',
+  'counter-accepted',
+  'counter-declined',
   'declined',
   'expired',
   'withdrawn',

@@ -62,12 +62,12 @@ export default async function CreatorProfilePage({ params }: { params: Promise<{
   // Explain the credit before the action (reserved vs charged), mirroring the
   // wording in ProposalModal so the two never disagree.
   const creditNote = flags.protectedCredits
-    ? `One credit is reserved when you send. It is only used if ${firstName} accepts or counters within ${flags.responseWindowHours} hours; otherwise it comes back to you.`
+    ? `One credit is reserved when you send. It is used only if the request is accepted — by ${firstName}, or by you accepting their counter — within ${flags.responseWindowHours} hours; otherwise it comes back to you.`
     : "One credit is charged when you send the proposal.";
 
   const steps = [
     flags.protectedCredits
-      ? "You send a brief. One credit is reserved, used only if they accept or counter."
+      ? "You send a brief. One credit is reserved, used only if the request is accepted."
       : "You send a brief. One credit is charged on send.",
     `${firstName} accepts or declines — declining costs them nothing.`,
     "If accepted, a masked chat opens between the two of you.",

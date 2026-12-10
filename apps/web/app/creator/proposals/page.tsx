@@ -14,7 +14,7 @@ interface InboxItem {
   id: string;
   brand: { id: string; companyName: string; city: string; industryCategory: string };
   briefText: string;
-  status: "sent" | "accepted" | "declined" | "expired" | "withdrawn" | "cancelled";
+  status: "sent" | "countered" | "accepted" | "declined" | "expired" | "withdrawn" | "cancelled";
   expiresAt?: string;
   counteroffer?: CounterofferView;
   createdAt: string;
@@ -31,6 +31,7 @@ interface Inbox {
 const FILTERS = [
   { value: "", label: "All" },
   { value: "sent", label: "New" },
+  { value: "countered", label: "Countered" },
   { value: "accepted", label: "Accepted" },
   { value: "declined", label: "Declined" },
   { value: "expired", label: "Expired" },
@@ -146,6 +147,13 @@ export default async function CreatorProposalsPage({
 
                   {row.counteroffer && <CounterofferCard offer={row.counteroffer} />}
 
+                  {row.status === "countered" && (
+                    <p className="text-xs text-muted-foreground">
+                      Your counter is with the brand. Chat opens if they accept your terms; if they
+                      decline or it lapses, the request simply closes. Nothing is shared either way.
+                    </p>
+                  )}
+
                   {row.status === "accepted" && (
                     <ShareActions
                       proposalId={row.id}
@@ -158,13 +166,17 @@ export default async function CreatorProposalsPage({
 
                   {row.status === "declined" && (
                     <p className="text-xs text-muted-foreground">
-                      You declined this one. Nothing was shared, and the brand cannot message you.
+                      {row.counteroffer?.decision === "declined"
+                        ? "The brand passed on your counter. Nothing was shared."
+                        : "You declined this one. Nothing was shared, and the brand cannot message you."}
                     </p>
                   )}
                   {(row.status === "expired" || row.status === "withdrawn" || row.status === "cancelled") && (
                     <p className="text-xs text-muted-foreground">
                       {row.status === "expired"
-                        ? "This request lapsed without a reply. Nothing was shared."
+                        ? row.counteroffer
+                          ? "Your counter lapsed before the brand answered. Nothing was shared."
+                          : "This request lapsed without a reply. Nothing was shared."
                         : "The brand withdrew this request. Nothing was shared."}
                     </p>
                   )}

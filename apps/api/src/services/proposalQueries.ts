@@ -15,6 +15,8 @@ export const counterofferView = (c: Counteroffer): CounterofferView => ({
   message: c.message,
   validUntil: c.validUntil.toISOString(),
   createdAt: c.createdAt.toISOString(),
+  ...(c.decision ? { decision: c.decision } : {}),
+  ...(c.decidedAt ? { decidedAt: c.decidedAt.toISOString() } : {}),
 });
 
 /** The masked creator summary a brand sees on its own proposals. No contact fields. */

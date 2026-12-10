@@ -91,7 +91,7 @@ export default async function HomePage() {
 
   // Copy follows the live platform rules, so the page never promises something the API does not do.
   const creditRule = flags.protectedCredits
-    ? `One credit is reserved when you send a request. It is used only if the creator accepts or counters within ${flags.responseWindowHours} hours — otherwise it comes back to you.`
+    ? `One credit is reserved when you send a request. It stays locked and is used only when the request is accepted — a counter keeps it locked until you agree. If nothing is accepted in ${flags.responseWindowHours} hours, it comes back to you.`
     : "Send a brief to a specific creator for one credit, charged on send — before any contact exists.";
 
   const POLICY = [

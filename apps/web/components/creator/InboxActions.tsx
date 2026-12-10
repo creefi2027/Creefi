@@ -138,8 +138,8 @@ export function RespondActions({
             />
           </div>
           <p className="text-xs text-muted-foreground sm:col-span-2">
-            A counteroffer opens the chat like accepting does. It is not a contract, and it does not
-            share your contact details.
+            Your counter goes to the brand. Chat opens only if they accept your terms. It is not a
+            contract, and it does not share your contact details.
           </p>
           <div className="sm:col-span-2">
             <Pending label="Send counteroffer" pendingLabel="Sending…" />

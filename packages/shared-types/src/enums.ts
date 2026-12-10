@@ -46,19 +46,24 @@ export const roleSchema = z.enum(ROLES);
 export type Role = (typeof ROLES)[number];
 
 /**
- * Proposal lifecycle. 'sent' is V2's PENDING and 'accepted' is V2's CONNECTED
- * (a valid counteroffer also connects). 'expired', 'withdrawn' and 'cancelled'
- * exist only under FEATURE_PROTECTED_CREDITS (ADR-0002); all three release the
- * reserved credit.
+ * Proposal lifecycle. 'sent' is V2's PENDING and 'accepted' is V2's CONNECTED.
+ * 'countered' (ADR-0006): the creator answered with terms; the credit stays
+ * locked and chat stays closed until the brand accepts the counter.
+ * 'expired', 'withdrawn' and 'cancelled' exist only under
+ * FEATURE_PROTECTED_CREDITS (ADR-0002); all three release the reserved credit.
  */
 export const PROPOSAL_STATUSES = [
   'sent',
+  'countered',
   'accepted',
   'declined',
   'expired',
   'withdrawn',
   'cancelled',
 ] as const;
+/** Open requests: the credit is still locked and the pair cannot be re-requested. */
+export const OPEN_PROPOSAL_STATUSES = ['sent', 'countered'] as const;
+
 /** Statuses from which no further transition is allowed. */
 export const TERMINAL_PROPOSAL_STATUSES: readonly string[] = [
   'declined',

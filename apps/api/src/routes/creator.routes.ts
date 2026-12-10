@@ -273,8 +273,9 @@ creatorRouter.post(
 );
 
 /**
- * Structured counteroffer (protected credits only). Connects the thread like
- * accept — chat unlocks — and never shares contact on its own.
+ * Structured counteroffer (protected credits only, ADR-0006). The brand's
+ * credit stays locked and chat stays closed until the brand accepts the
+ * counter. Never shares contact on its own.
  */
 creatorRouter.post(
   '/proposals/:id/counteroffer',
@@ -290,7 +291,7 @@ creatorRouter.post(
       );
       res.json({
         status: proposal.status,
-        chatUnlocked: true,
+        chatUnlocked: false,
         creditConsumed,
         counteroffer: proposal.counteroffer ? counterofferView(proposal.counteroffer) : null,
       });

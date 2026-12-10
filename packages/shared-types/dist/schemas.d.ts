@@ -17,15 +17,15 @@ export declare const inboxListSchema: z.ZodObject<{
     page: z.ZodDefault<z.ZodNumber>;
     limit: z.ZodDefault<z.ZodNumber>;
 } & {
-    status: z.ZodOptional<z.ZodEnum<["sent", "accepted", "declined", "expired", "withdrawn", "cancelled"]>>;
+    status: z.ZodOptional<z.ZodEnum<["sent", "countered", "accepted", "declined", "expired", "withdrawn", "cancelled"]>>;
 }, "strip", z.ZodTypeAny, {
     page: number;
     limit: number;
-    status?: "sent" | "accepted" | "declined" | "expired" | "withdrawn" | "cancelled" | undefined;
+    status?: "sent" | "countered" | "accepted" | "declined" | "expired" | "withdrawn" | "cancelled" | undefined;
 }, {
     page?: number | undefined;
     limit?: number | undefined;
-    status?: "sent" | "accepted" | "declined" | "expired" | "withdrawn" | "cancelled" | undefined;
+    status?: "sent" | "countered" | "accepted" | "declined" | "expired" | "withdrawn" | "cancelled" | undefined;
 }>;
 export type InboxListInput = z.infer<typeof inboxListSchema>;
 /**
@@ -459,6 +459,9 @@ export interface CounterofferView {
     message: string;
     validUntil: string;
     createdAt: string;
+    /** The brand's answer to the counter (ADR-0006); absent while it is open. */
+    decision?: 'accepted' | 'declined';
+    decidedAt?: string;
 }
 /** Non-sensitive switches the web app needs to render the right flow. */
 export interface FeatureFlags {
@@ -485,15 +488,15 @@ export declare const proposalListSchema: z.ZodObject<{
     page: z.ZodDefault<z.ZodNumber>;
     limit: z.ZodDefault<z.ZodNumber>;
 } & {
-    status: z.ZodOptional<z.ZodEnum<["sent", "accepted", "declined", "expired", "withdrawn", "cancelled"]>>;
+    status: z.ZodOptional<z.ZodEnum<["sent", "countered", "accepted", "declined", "expired", "withdrawn", "cancelled"]>>;
 }, "strip", z.ZodTypeAny, {
     page: number;
     limit: number;
-    status?: "sent" | "accepted" | "declined" | "expired" | "withdrawn" | "cancelled" | undefined;
+    status?: "sent" | "countered" | "accepted" | "declined" | "expired" | "withdrawn" | "cancelled" | undefined;
 }, {
     page?: number | undefined;
     limit?: number | undefined;
-    status?: "sent" | "accepted" | "declined" | "expired" | "withdrawn" | "cancelled" | undefined;
+    status?: "sent" | "countered" | "accepted" | "declined" | "expired" | "withdrawn" | "cancelled" | undefined;
 }>;
 export type ProposalListInput = z.infer<typeof proposalListSchema>;
 //# sourceMappingURL=schemas.d.ts.map

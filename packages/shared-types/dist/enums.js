@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.threadTypeSchema = exports.THREAD_TYPES = exports.creatorSortSchema = exports.CREATOR_SORTS = exports.SOCIAL_PLATFORM_LABELS = exports.socialPlatformSchema = exports.SOCIAL_PLATFORMS = exports.subscriptionPlanSchema = exports.SUBSCRIPTION_PLANS = exports.contactRevealMethodSchema = exports.CONTACT_REVEAL_METHODS = exports.shareableContactFieldSchema = exports.SHAREABLE_CONTACT_FIELDS = exports.contactRequestStatusSchema = exports.CONTACT_REQUEST_STATUSES = exports.proposalStatusSchema = exports.COMPENSATION_TYPES = exports.CREDIT_TRANSACTION_TYPES = exports.PROPOSAL_CHARGE_PATHS = exports.TERMINAL_PROPOSAL_STATUSES = exports.PROPOSAL_STATUSES = exports.roleSchema = exports.ROLES = exports.AUTO_SHARE_ELIGIBLE_TIERS = exports.tierSchema = exports.TIERS = exports.categoryLabel = exports.MAX_CATEGORIES_PER_CREATOR = exports.categorySchema = exports.CATEGORY_SLUGS = exports.CATEGORIES = void 0;
+exports.threadTypeSchema = exports.THREAD_TYPES = exports.creatorSortSchema = exports.CREATOR_SORTS = exports.SOCIAL_PLATFORM_LABELS = exports.socialPlatformSchema = exports.SOCIAL_PLATFORMS = exports.subscriptionPlanSchema = exports.SUBSCRIPTION_PLANS = exports.contactRevealMethodSchema = exports.CONTACT_REVEAL_METHODS = exports.shareableContactFieldSchema = exports.SHAREABLE_CONTACT_FIELDS = exports.contactRequestStatusSchema = exports.CONTACT_REQUEST_STATUSES = exports.proposalStatusSchema = exports.COMPENSATION_TYPES = exports.CREDIT_TRANSACTION_TYPES = exports.PROPOSAL_CHARGE_PATHS = exports.TERMINAL_PROPOSAL_STATUSES = exports.OPEN_PROPOSAL_STATUSES = exports.PROPOSAL_STATUSES = exports.roleSchema = exports.ROLES = exports.AUTO_SHARE_ELIGIBLE_TIERS = exports.tierSchema = exports.TIERS = exports.categoryLabel = exports.MAX_CATEGORIES_PER_CREATOR = exports.categorySchema = exports.CATEGORY_SLUGS = exports.CATEGORIES = void 0;
 const zod_1 = require("zod");
 /**
  * Category taxonomy — PRD Section 6.2. This is a closed set: a creator picks up
@@ -37,19 +37,23 @@ exports.AUTO_SHARE_ELIGIBLE_TIERS = ['nano', 'micro'];
 exports.ROLES = ['brand', 'creator', 'admin'];
 exports.roleSchema = zod_1.z.enum(exports.ROLES);
 /**
- * Proposal lifecycle. 'sent' is V2's PENDING and 'accepted' is V2's CONNECTED
- * (a valid counteroffer also connects). 'expired', 'withdrawn' and 'cancelled'
- * exist only under FEATURE_PROTECTED_CREDITS (ADR-0002); all three release the
- * reserved credit.
+ * Proposal lifecycle. 'sent' is V2's PENDING and 'accepted' is V2's CONNECTED.
+ * 'countered' (ADR-0006): the creator answered with terms; the credit stays
+ * locked and chat stays closed until the brand accepts the counter.
+ * 'expired', 'withdrawn' and 'cancelled' exist only under
+ * FEATURE_PROTECTED_CREDITS (ADR-0002); all three release the reserved credit.
  */
 exports.PROPOSAL_STATUSES = [
     'sent',
+    'countered',
     'accepted',
     'declined',
     'expired',
     'withdrawn',
     'cancelled',
 ];
+/** Open requests: the credit is still locked and the pair cannot be re-requested. */
+exports.OPEN_PROPOSAL_STATUSES = ['sent', 'countered'];
 /** Statuses from which no further transition is allowed. */
 exports.TERMINAL_PROPOSAL_STATUSES = [
     'declined',

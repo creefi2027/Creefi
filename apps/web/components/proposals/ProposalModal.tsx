@@ -31,7 +31,7 @@ interface ProposalModalProps {
   creatorId: string;
   creatorName: string;
   creatorTier: Tier;
-  /** Protected credits: reserve on send, used only on accept/counter. */
+  /** Protected credits: reserve on send, used only once accepted (ADR-0006). */
   protectedCredits?: boolean;
   responseWindowHours?: number;
 }
@@ -86,7 +86,7 @@ export function ProposalModal({
               <DialogDescription>
                 {creatorName} has it in their inbox.{" "}
                 {state.chargePath === "reserve"
-                  ? `One credit is reserved. It is only used if they accept or counter within ${responseWindowHours} hours; otherwise it comes back to you.`
+                  ? `One credit is reserved. It stays locked and is used only once the request is accepted within ${responseWindowHours} hours; otherwise it comes back to you.`
                   : state.chargePath === "free"
                     ? "This one is free — you are already connected."
                     : "You will hear back when they accept or decline."}
@@ -129,7 +129,7 @@ export function ProposalModal({
               <DialogDescription>
                 To {creatorName} ·{" "}
                 {protectedCredits
-                  ? "reserves 1 credit, used only if they accept or counter."
+                  ? "reserves 1 credit, used only if the request is accepted."
                   : "costs 1 credit, charged when you send."}
               </DialogDescription>
             </DialogHeader>

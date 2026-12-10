@@ -101,7 +101,7 @@ export default async function CreditsPage() {
       eyebrow="Brand portal"
       description={
         flags.protectedCredits
-          ? `One credit sends one proposal. It is reserved on send and only used if the creator accepts or counters within ${flags.responseWindowHours} hours.`
+          ? `One credit sends one proposal. It is reserved on send and only used when the request is accepted (by the creator, or by you accepting their counter) within ${flags.responseWindowHours} hours.`
           : "One credit sends one proposal. It is charged on send, whether or not the creator accepts."
       }
     >
