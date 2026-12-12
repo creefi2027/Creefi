@@ -1,0 +1,12 @@
+# Netlify: the Next.js website (apps/web) only. The Express API is hosted separately.
+# Netlify detects the npm workspaces at the repo root and installs from there, so
+# apps/web can import @creefi/shared-types (its built dist/ is committed).
+[build]
+  base = "apps/web"
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"
+  # NEXT_PUBLIC_API_URL is set in the Netlify UI per environment (it points at the API host).
