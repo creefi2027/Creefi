@@ -1,9 +1,10 @@
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
-import { loginSchema, signupSchema } from '@creefi/shared-types';
+import { loginSchema, resetPasswordSchema, signupSchema, type ResetPasswordInput } from '@creefi/shared-types';
+import { redeemResetLink } from '../services/adminAccounts';
 import { requireAuth, signToken } from '../middleware/auth';
-import { authRateLimiter } from '../middleware/rateLimit';
+import { authRateLimiter, loginAccountLimiter } from '../middleware/rateLimit';
 import { validateBody } from '../middleware/validate';
 import { ConflictError, UnauthorizedError } from '../lib/errors';
 import { BrandProfile } from '../models/BrandProfile';
@@ -97,6 +98,7 @@ authRouter.post(
 authRouter.post(
   '/login',
   authRateLimiter,
+  loginAccountLimiter,
   validateBody(loginSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -112,6 +114,26 @@ authRouter.post(
 
       const token = signToken({ sub: user.id, role: user.role, email: user.email });
       res.json({ token, user: { id: user.id, role: user.role, email: user.email } });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+/**
+ * Redeem a support-issued reset link. Public by necessity — the user cannot
+ * sign in — so it sits behind the credential rate limiter. Every session issued
+ * before the reset stops working (requireAuth checks passwordChangedAt).
+ */
+authRouter.post(
+  '/reset-password',
+  authRateLimiter,
+  validateBody(resetPasswordSchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { token, password } = req.body as ResetPasswordInput;
+      await redeemResetLink(token, password);
+      res.json({ ok: true });
     } catch (err) {
       next(err);
     }

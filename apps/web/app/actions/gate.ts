@@ -79,8 +79,11 @@ export async function shareContactAction(
   _prev: GateState,
   formData: FormData,
 ): Promise<GateState> {
-  const proposalId = objectIdFrom(formData, "proposalId");
-  if (!proposalId) return { error: "That request is not valid. Refresh and try again." };
+  // Both thread types share through their own creator-only route (Section 5).
+  const threadType = String(formData.get("threadType") ?? "proposal");
+  if (!isThreadType(threadType)) return { error: "That conversation is not valid." };
+  const threadId = objectIdFrom(formData, "proposalId");
+  if (!threadId) return { error: "That request is not valid. Refresh and try again." };
   const sharedFields = formData.getAll("sharedFields").map(String);
 
   if (sharedFields.length === 0) {
@@ -88,8 +91,10 @@ export async function shareContactAction(
   }
 
   try {
-    await apiPost(`/proposals/${proposalId}/share-contact`, { sharedFields });
+    const base = threadType === "proposal" ? "/proposals" : "/contact-requests";
+    await apiPost(`${base}/${threadId}/share-contact`, { sharedFields });
     refreshCreator();
+    revalidatePath(`/chat/${threadType}/${threadId}`);
     return { ok: true, message: `Shared your ${sharedFields.join(" and ")}.` };
   } catch (err) {
     return toState(err, "Could not share your contact details.");
@@ -107,6 +112,7 @@ export async function revokeRevealAction(
   try {
     await apiPost(`/reveals/${revealId}/revoke`, {});
     refreshCreator();
+    revalidatePath("/chat/[threadType]/[threadId]", "page");
     return { ok: true, message: "Access revoked. They can no longer see your details." };
   } catch (err) {
     return toState(err, "Could not revoke access.");

@@ -467,6 +467,19 @@ Only three paths may create a `granted` ContactReveal, and no others: `/proposal
   ≤5 MB, stored in GridFS bucket `kycDocs`), `DELETE /api/verification/documents/:key`.
 - `GET /api/social-accounts/authorize-url` — provider URL + state; the redirect origin must be in CORS_ORIGINS.
 
+**Added 2026-12-13 (portal completion):**
+- Creator: `PATCH /api/profile/contact` — the creator's own phone/email (the values a ContactReveal releases);
+  `null` clears one. Gated fields never travel on `PATCH /api/profile`.
+- Chat `GET` returns `contactState`: creator side `{ share, onFile }` for this thread; brand side `{ contact }`
+  resolved only through `resolveContactFor` (null without a granted reveal for the pair).
+- Brand: `GET /api/subscriptions/current`. Plans are prepaid monthly orders; the expiry worker lapses a plan to
+  `past_due` at `renewsAt`, and a lapsed plan can be bought again.
+- Public: `POST /api/auth/reset-password` `{ token, password }` — redeems a support-issued, single-use,
+  30-minute link; ends every earlier session (`User.passwordChangedAt`).
+- Admin: `GET/PATCH /api/admin/rate-limits` (Section 6.6 config, `RateLimitConfig` singleton, seeded from env);
+  `GET /api/admin/accounts`, `POST /api/admin/accounts/:id/reset-link`, `POST /api/admin/accounts/:id/suspend|reactivate`
+  (reason required; admin targets refused). All audited.
+
 **Admin (requireAuth + requireRole('admin')):**
 - `GET /api/admin/verification-queue`, `POST /api/admin/verification/:id/approve|reject`
 - `GET /api/admin/verification/:id/documents[/:key]` — KYC files; every view writes an AuditLog entry.

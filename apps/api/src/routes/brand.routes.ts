@@ -18,6 +18,7 @@ import { z } from 'zod';
 import { requireAuth } from '../middleware/auth';
 import { requireBrandProfile, requireRole } from '../middleware/rbac';
 import { proposalRateLimiter } from '../middleware/rateLimit';
+import { currentSubscription } from '../services/subscriptions';
 import { validateBody, validateParams, validateQuery } from '../middleware/validate';
 import {
   BadGatewayError,
@@ -270,6 +271,19 @@ brandRouter.post(
  * live config is the single source, so an admin change reaches the public
  * pricing page, the portal and the checkout at the same moment.
  */
+/** The brand's plan, if any. Plans are prepaid monthly and lapse unless renewed. */
+brandRouter.get(
+  '/subscriptions/current',
+  ...brandOnly,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      res.json({ subscription: await currentSubscription(req.user!.brandProfileId!) });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
 brandRouter.get('/pricing', async (_req: Request, res: Response, next: NextFunction) => {
   try {
     res.set('Cache-Control', 'no-store');

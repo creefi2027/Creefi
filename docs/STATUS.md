@@ -2,15 +2,17 @@
 
 Read this first in every session, then `docs/PHASE0_REPORT.md`. Never mark untested work complete.
 
-## Current position (2026-12-11)
+## Current position (2026-12-13)
 - **Governing rules:** repo-root `CLAUDE.md`, amended by the founder decisions of 2026-12-11 (Section 12,
   `docs/DECISIONS.md`, ADR-0001…0006). Protected credits are the live rule: locked on send, charged on accept,
   a counteroffer keeps the credit locked (ADR-0006). Auto-share and escrow are off at launch (Q4).
 - **Version control:** git at the monorepo root → `github.com/GrindX-Technologies/creefi` (Q5).
   Working branch `feat/founder-decisions-portal-completion`.
 - **Prices:** live owner-edited catalogue (`PricingConfig`, admin Pricing tab, public `GET /api/pricing`) — Q6.
-- **Portals:** brand, creator and admin portals are feature-complete for launch scope; see the 2026-12-11 log
-  and `docs/BACKLOG.md` C05–C09 for what is still open.
+- **Portals:** brand, creator and admin portals are feature-complete for launch scope; see the 2026-12-13 log
+  and `docs/BACKLOG.md` C02/C05–C09 for what is still open.
+- **Hosting:** web on Vercel (`creefi.vercel.app`), API on Render (blueprint `render.yaml`, not yet created),
+  DB on MongoDB Atlas (`creefi` database: indexes and config singletons only — no sample or seed data).
 - **Next task:** C06 (register the Instagram and Google OAuth apps — needs founder accounts), then C05
   featured placement. Remaining founder clarifications (D01/D05/legal) are pending.
 
@@ -264,3 +266,23 @@ The founder asked for each inner page's hero art to fit that page's content, ins
 - Rule: chips describe how Creefi works, never the person pictured; no stock face gets a name, quote or badge.
 - Images served via next/image as AVIF/WebP (`next.config.mjs` formats). Unsplash was not used: its download
   endpoint is bot-gated. Verified: tsc, eslint, next build; screenshots at 1440 and 390.
+
+## Session log — 2026-12-13 (portal gaps closed)
+- **Atlas:** `sample_mflix` dropped at the founder's request; only the `creefi` database remains.
+- **Creator contact details:** `PATCH /api/profile/contact` + "Private contact details" card on the profile page.
+  Before this, phone/email could only come from the seed script, so a real creator had nothing to share.
+- **Share on both thread types:** the chat page now carries a share/revoke panel for the creator (proposal and
+  creator-initiated threads) and shows the brand what has been shared. `shareContactAction` routes by thread type.
+- **Rate limits (Section 6.6):** the in-memory env limiter is replaced by a MongoDB-backed limiter reading the
+  admin-edited `RateLimitConfig`; counts the brand's own proposals in a rolling window (survives restarts).
+  Admin "Limits" tab. First Rule 13 test now exists (blocked send: no credit moved, no Proposal).
+- **Accounts (admin):** lookup by sign-in email/role, single-use 30-min reset link (SHA-256 stored, token in the
+  URL fragment), suspend/reactivate with a reason. `/reset-password` page. Reset ends older sessions.
+- **Auth limiter:** per-IP limit raised to 300/15 min (all web traffic shares Vercel egress IPs) plus a per-account
+  limit of 10 failed logins/15 min.
+- **Subscriptions:** brands could not subscribe at all (no UI called checkout). Credits page now has a Monthly plans
+  section with current-plan status; plans lapse at `renewsAt` (expiry worker) and can be renewed.
+- **Evidence:** API 367/367 (vitest, 4 new files), web tsc + eslint clean, `next build` OK, smoke 36/36,
+  screenshots of chat panel, profile contact card, admin Accounts, brand plans.
+- **Founder decisions still open:** featured placement buyer (C05), deals/reviews/disputes without escrow (C08),
+  email provider (C07), KYC storage off Atlas, Vercel Pro before commercial launch.

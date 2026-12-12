@@ -27,8 +27,9 @@ const BENEFITS = [
 const RESET_MAILTO = `mailto:${CONTACT.support}?subject=${encodeURIComponent("Password reset request")}`;
 
 /**
- * Self-service reset needs a token-issuing endpoint and transactional email,
- * neither of which exists yet. Rather than show a form that quietly does
+ * Self-service reset needs transactional email, which does not exist yet.
+ * Support verifies the requester and issues a single-use link from the admin
+ * console (Accounts tab), redeemed at /reset-password. Rather than show a form that quietly does
  * nothing, this page routes people to a channel that actually reaches someone.
  */
 export default function ForgotPasswordPage() {
@@ -113,8 +114,8 @@ export default function ForgotPasswordPage() {
                     >
                       {CONTACT.support}
                     </a>{" "}
-                    from the address on your account and we will verify you and reset it, usually
-                    within {CONTACT.responseTarget}.
+                    from the address on your account. Once we have verified it is you, we send a
+                    one-time link to set a new password, usually within {CONTACT.responseTarget}.
                   </p>
                 </div>
               </div>

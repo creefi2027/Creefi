@@ -72,11 +72,11 @@ Open:
 | ID | Item | Severity |
 |---|---|---|
 | C01 | Connection model (ACTIVE/CLOSED/BLOCKED); free repeat requests should key on an ACTIVE connection so a creator can stop them (finance #5, MASTER_PLAN §2.2/8.1) | low now, required before launch |
-| C02 | Release pending reservations on creator suspension (`cancelled`) once moderation exists (finance #9, T26) | low |
+| C02 | Release pending reservations on creator suspension (`cancelled`) — admin suspension now exists (2026-12-13), so this is live: a suspended creator's pending requests currently release only at the 72h deadline. Needs a finance review before building (finance #9, T26) | medium |
 | C03 | ~~Contact scope~~ — **decided 2026-12-11:** grants are scoped to the brand–creator pair (ADR-0004) | done |
 | C04 | ~~Suite flake under load~~ — **fixed 2026-12-11** (`73bd193`): test HTTP servers bind loopback through `serveLocal()` and close in teardown; emails randomised. 330/330 stable | done |
 | C05 | Featured placement purchase (`POST /api/placements/feature`) still answers NotImplemented — needs a price row in PricingConfig, a PaymentOrder kind and a ranking hook | medium |
 | C06 | Social connect works end to end only with real OAuth apps: Instagram app review for `instagram_business_basic`; YouTube needs `YOUTUBE_CLIENT_ID`/`YOUTUBE_CLIENT_SECRET` (currently 503 NotConfigured) | high before launch |
-| C07 | Forgot-password is support-mediated; needs a transactional email provider (signed, single-use, short-lived reset link) | medium |
+| C07 | Forgot-password: support now issues single-use 30-min links from the admin Accounts tab (2026-12-13). Self-serve still needs a transactional email provider to send the same link | low |
 | C08 | Deals, reviews and dispute workspace have API but no portal UI (escrow is off at launch, Q4) | low until escrow ships |
 | C09 | Thread list shows one row per accepted proposal; group by brand–creator pair once C01 (connections) exists | low |

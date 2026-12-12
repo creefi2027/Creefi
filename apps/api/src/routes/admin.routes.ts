@@ -1,5 +1,12 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
-import { PACK_ID_PATTERN, objectIdSchema, paginationSchema, type PaginationInput } from '@creefi/shared-types';
+import {
+  PACK_ID_PATTERN,
+  adminAccountSearchSchema,
+  objectIdSchema,
+  paginationSchema,
+  type AdminAccountSearchInput,
+  type PaginationInput,
+} from '@creefi/shared-types';
 import { z } from 'zod';
 import { requireAuth } from '../middleware/auth';
 import { requireRole } from '../middleware/rbac';
@@ -14,6 +21,9 @@ import {
   writeAuditLog,
 } from '../services/trust';
 import { getBoostConfig } from '../services/boostRanker';
+import { getRateLimitConfig, rateLimitView } from '../services/rateLimitConfig';
+import { issueResetLink, searchAccounts, setSuspended } from '../services/adminAccounts';
+import { RateLimitConfig } from '../models/RateLimitConfig';
 import { listCreditLedger } from '../services/creditLedgerAdmin';
 import { reconcileCredits } from '../services/creditReconciliation';
 import { getPricingConfig } from '../services/payments/pricingConfig';
@@ -283,6 +293,124 @@ adminRouter.patch(
         responseWeight: config!.responseWeight,
         dealRateWeight: config!.dealRateWeight,
       });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+/* ----------------------------------------------------------- rate limits ---- */
+
+/** Proposal send limit — Section 6.6: admin-editable, never hardcoded. */
+adminRouter.get('/rate-limits', ...adminOnly, async (_req, res: Response, next: NextFunction) => {
+  try {
+    res.json(rateLimitView(await getRateLimitConfig()));
+  } catch (err) {
+    next(err);
+  }
+});
+
+const rateLimitSchema = z
+  .object({
+    proposalWindowMinutes: z.number().int().min(1).max(10_080).optional(),
+    proposalMaxPerWindow: z.number().int().min(1).max(1_000).optional(),
+  })
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, 'change at least one value');
+
+adminRouter.patch(
+  '/rate-limits',
+  ...adminOnly,
+  validateBody(rateLimitSchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const body = req.body as z.infer<typeof rateLimitSchema>;
+      const before = await getRateLimitConfig();
+      const previous = rateLimitView(before);
+
+      const config = await RateLimitConfig.findOneAndUpdate(
+        { key: 'singleton' },
+        { $set: body },
+        { new: true, runValidators: true },
+      );
+
+      await writeAuditLog({
+        adminId: req.user!.id,
+        action: 'rate-limits.update',
+        targetType: 'RateLimitConfig',
+        targetId: before.id,
+        metadata: {
+          before: {
+            proposalWindowMinutes: previous.proposalWindowMinutes,
+            proposalMaxPerWindow: previous.proposalMaxPerWindow,
+          },
+          changes: body,
+        },
+      });
+
+      res.json(rateLimitView(config!));
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+/* -------------------------------------------------------------- accounts ---- */
+
+const accountIdParam = z.object({ id: objectIdSchema });
+const suspendSchema = z.object({ reason: z.string().trim().min(5).max(500) }).strict();
+
+adminRouter.get(
+  '/accounts',
+  ...adminOnly,
+  validateQuery(adminAccountSearchSchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      res.json(await searchAccounts(req.query as unknown as AdminAccountSearchInput));
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+/** Single-use, 30-minute reset link for a locked-out user. Support hands it over. */
+adminRouter.post(
+  '/accounts/:id/reset-link',
+  ...adminOnly,
+  validateParams(accountIdParam),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      res.status(201).json(await issueResetLink(req.user!.id, req.params.id as string));
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+adminRouter.post(
+  '/accounts/:id/suspend',
+  ...adminOnly,
+  validateParams(accountIdParam),
+  validateBody(suspendSchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { reason } = req.body as z.infer<typeof suspendSchema>;
+      res.json({ status: await setSuspended(req.user!.id, req.params.id as string, true, reason) });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+adminRouter.post(
+  '/accounts/:id/reactivate',
+  ...adminOnly,
+  validateParams(accountIdParam),
+  validateBody(suspendSchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { reason } = req.body as z.infer<typeof suspendSchema>;
+      res.json({ status: await setSuspended(req.user!.id, req.params.id as string, false, reason) });
     } catch (err) {
       next(err);
     }

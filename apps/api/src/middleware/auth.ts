@@ -10,6 +10,8 @@ export interface JwtPayload {
   sub: string;
   role: string;
   email: string;
+  /** Set by jsonwebtoken on sign; seconds since epoch. */
+  iat?: number;
 }
 
 export function signToken(payload: JwtPayload): string {
@@ -39,8 +41,17 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
       throw new UnauthorizedError('Invalid or expired token');
     }
 
-    const user = await User.findById(payload.sub).select('role email isActive');
+    const user = await User.findById(payload.sub).select('role email isActive passwordChangedAt');
     if (!user || !user.isActive) throw new UnauthorizedError('Account not found or deactivated');
+    // A password reset ends every session issued before it: whoever held the
+    // old password may also hold an old token. `iat` has one-second resolution,
+    // so a token from the reset's own second is refused too (inclusive).
+    if (
+      user.passwordChangedAt &&
+      (payload.iat ?? 0) <= Math.floor(user.passwordChangedAt.getTime() / 1000)
+    ) {
+      throw new UnauthorizedError('Your password was reset. Sign in again.');
+    }
 
     req.user = { id: user.id, role: user.role, email: user.email };
 

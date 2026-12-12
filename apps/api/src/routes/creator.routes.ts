@@ -3,6 +3,7 @@ import {
   AUTO_SHARE_ELIGIBLE_TIERS,
   counterofferSchema,
   createContactRequestSchema,
+  creatorContactUpdateSchema,
   creatorProfileUpdateSchema,
   inboxListSchema,
   objectIdSchema,
@@ -11,6 +12,7 @@ import {
   socialConnectSchema,
   socialPlatformSchema,
   type CounterofferInput,
+  type CreatorContactUpdateInput,
   type InboxListInput,
   type OwnCreatorProfile,
   type ShareableContactField,
@@ -156,6 +158,47 @@ creatorRouter.patch(
           city: profile.city,
         },
       });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+/**
+ * The creator's own contact details — the values a ContactReveal releases.
+ *
+ * Kept off PATCH /profile on purpose: gated fields get their own route so they
+ * can never ride along on a general profile update. The response echoes only
+ * the caller's own values, scoped by the token's profile id. Clearing a value
+ * (null) also stops it reaching any brand already granted it, because reveals
+ * read the live field rather than a copy.
+ */
+creatorRouter.patch(
+  '/profile/contact',
+  ...creatorOnly,
+  validateBody(creatorContactUpdateSchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { phone, email } = req.body as CreatorContactUpdateInput;
+      const $set: Record<string, string> = {};
+      const $unset: Record<string, ''> = {};
+
+      if (phone === null) $unset.phone = '';
+      else if (phone !== undefined) $set.phone = /^[6-9]\d{9}$/.test(phone) ? `+91${phone}` : phone;
+      if (email === null) $unset.email = '';
+      else if (email !== undefined) $set.email = email;
+
+      const update: Record<string, unknown> = {};
+      if (Object.keys($set).length) update.$set = $set;
+      if (Object.keys($unset).length) update.$unset = $unset;
+
+      const profile = await CreatorProfile.findByIdAndUpdate(req.user!.creatorProfileId, update, {
+        new: true,
+        runValidators: true,
+      }).select('+phone +email');
+      if (!profile) throw new NotFoundError('Creator profile not found');
+
+      res.json({ phone: profile.phone ?? null, email: profile.email ?? null });
     } catch (err) {
       next(err);
     }

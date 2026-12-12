@@ -31,7 +31,23 @@ interface Pricing {
     perks?: string[];
     popular?: boolean;
   }>;
+  plans?: Array<{
+    plan: string;
+    name: string;
+    monthlyCredits: number;
+    totalPaise: number;
+    perks?: string[];
+  }>;
   gstRate: number;
+}
+
+interface CurrentSubscription {
+  subscription: {
+    plan: string;
+    status: "active" | "canceled" | "past_due";
+    monthlyCredits: number;
+    renewsAt: string;
+  } | null;
 }
 
 interface InvoiceList {
@@ -85,7 +101,7 @@ const when = (iso: string) =>
   new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 
 export default async function CreditsPage() {
-  const [wallet, pricing, invoiceList, flags] = await Promise.all([
+  const [wallet, pricing, invoiceList, flags, current] = await Promise.all([
     apiGet<CreditBalance>("/credits/balance").catch((err) => {
       if (err instanceof ApiError) return null;
       throw err;
@@ -93,7 +109,10 @@ export default async function CreditsPage() {
     apiGet<Pricing>("/pricing").catch(() => null),
     apiGet<InvoiceList>("/invoices").catch(() => null),
     getFeatures(),
+    apiGet<CurrentSubscription>("/subscriptions/current").catch(() => null),
   ]);
+  const sub = current?.subscription ?? null;
+  const subActive = sub?.status === "active";
 
   return (
     <PortalShell
@@ -133,6 +152,85 @@ export default async function CreditsPage() {
             </p>
           </CardContent>
         </Card>
+
+        {pricing?.plans && pricing.plans.length > 0 && (
+          <section className="flex flex-col gap-4" aria-labelledby="plans-heading">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="plans-heading" className="font-heading text-xl font-bold">Monthly plans</h2>
+              <p className="text-sm text-muted-foreground">
+                Paid one month at a time. Nothing renews automatically.
+              </p>
+            </div>
+
+            {sub && (
+              <Card className="fy-card border-0">
+                <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-sm text-muted-foreground">Your plan</span>
+                    <span className="flex flex-wrap items-center gap-2 font-heading text-lg font-bold capitalize">
+                      {pricing.plans.find((p) => p.plan === sub.plan)?.name ?? sub.plan}
+                      <StatusBadge tone={subActive ? "success" : "warning"}>
+                        {subActive ? "Active" : sub.status === "past_due" ? "Lapsed" : "Cancelled"}
+                      </StatusBadge>
+                    </span>
+                  </div>
+                  <p className="max-w-md text-sm text-muted-foreground">
+                    {subActive
+                      ? `${sub.monthlyCredits} credits were added for this month. The plan runs until ${when(sub.renewsAt)}; renew after that to get the next month's credits.`
+                      : `Ended ${when(sub.renewsAt)}. Credits already in your balance stay yours. Renew below to add another month.`}
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+
+            <div className="grid gap-5 sm:grid-cols-3">
+              {pricing.plans.map((plan) => {
+                const isCurrent = subActive && sub?.plan === plan.plan;
+                return (
+                  <Card key={plan.plan} className={isCurrent ? "border-primary/40 ring-1 ring-primary/20" : "border-border"}>
+                    <CardHeader>
+                      <CardTitle className="font-heading">{plan.name}</CardTitle>
+                      <CardDescription>
+                        <span className="font-number text-3xl font-extrabold text-foreground">
+                          {rupees(plan.totalPaise)}
+                        </span>
+                        <span className="ml-1 text-sm">/ month</span>
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <ul className="flex flex-col gap-2">
+                        {(plan.perks ?? [`${plan.monthlyCredits} credits every month`]).map((perk) => (
+                          <li key={perk} className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <CheckIcon className="size-4 shrink-0 text-primary" aria-hidden />
+                            {perk}
+                          </li>
+                        ))}
+                      </ul>
+                    </CardContent>
+                    <CardFooter>
+                      {isCurrent ? (
+                        <p className="text-sm font-medium text-muted-foreground">Your current plan</p>
+                      ) : (
+                        <BuyCreditsButton
+                          plan={plan.plan}
+                          label={plan.name}
+                          cta={sub?.plan === plan.plan ? `Renew ${plan.name}` : subActive ? `Switch to ${plan.name}` : `Start ${plan.name}`}
+                          variant="outline"
+                        />
+                      )}
+                    </CardFooter>
+                  </Card>
+                );
+              })}
+            </div>
+            {subActive && (
+              <p className="text-xs text-muted-foreground">
+                Switching starts a new month on the new plan straight away and adds its credits; the
+                current month is not refunded.
+              </p>
+            )}
+          </section>
+        )}
 
         <section className="flex flex-col gap-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { AlertCircleIcon, CheckCircle2Icon } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { confirmPayment, startCreditPurchase } from "@/app/actions/payments";
+import { confirmPayment, startCreditPurchase, startSubscription } from "@/app/actions/payments";
 
 /** Razorpay's checkout widget, loaded on demand rather than on every page. */
 const CHECKOUT_SRC = "https://checkout.razorpay.com/v1/checkout.js";
@@ -28,13 +28,23 @@ function loadCheckout(): Promise<void> {
   });
 }
 
+/**
+ * One checkout button for both products. Pass `packId` for a credit pack or
+ * `plan` for a month of a subscription plan — the client names the product,
+ * never a price (Section 6.7).
+ */
 export function BuyCreditsButton({
   packId,
+  plan,
   label,
+  cta,
   variant = "default",
 }: {
-  packId: string;
+  packId?: string;
+  plan?: string;
   label: string;
+  /** Button text; defaults to "Buy <label>". */
+  cta?: string;
   variant?: "default" | "outline";
 }) {
   const router = useRouter();
@@ -48,7 +58,9 @@ export function BuyCreditsButton({
     setDone(null);
 
     try {
-      const { session, error: startError } = await startCreditPurchase(packId);
+      const { session, error: startError } = plan
+        ? await startSubscription(plan)
+        : await startCreditPurchase(packId ?? "");
       if (startError || !session) {
         setError(startError ?? "Could not start checkout.");
         return;
@@ -62,7 +74,7 @@ export function BuyCreditsButton({
         amount: session.amountPaise,
         currency: session.currency,
         name: "Creefi",
-        description: `${label} credit pack`,
+        description: plan ? `${label} plan — one month` : `${label} credit pack`,
         handler: async (response: {
           razorpay_order_id: string;
           razorpay_payment_id: string;
@@ -78,7 +90,7 @@ export function BuyCreditsButton({
           if (result.error) setError(result.error);
           else {
             setDone(
-              `${result.creditsAdded} credits added.${
+              `${plan ? "Plan active. " : ""}${result.creditsAdded} credits added.${
                 result.invoiceNumber ? ` Invoice ${result.invoiceNumber}.` : ""
               }`,
             );
@@ -113,7 +125,7 @@ export function BuyCreditsButton({
       )}
 
       <Button size="lg" variant={variant} className="w-full" onClick={buy} disabled={busy}>
-        {busy ? "Opening checkout…" : `Buy ${label}`}
+        {busy ? "Opening checkout…" : (cta ?? `Buy ${label}`)}
       </Button>
     </div>
   );

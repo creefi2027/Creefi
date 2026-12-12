@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { AlertCircleIcon, CheckIcon, XIcon } from "lucide-react";
+import { AlertCircleIcon, CheckIcon, CopyIcon, KeyRoundIcon, XIcon } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,9 +10,13 @@ import { Label } from "@/components/ui/label";
 import {
   decideVerificationAction,
   resolveDisputeAction,
+  issueResetLinkAction,
+  setSuspendedAction,
   updateBoostConfigAction,
   updatePricingAction,
+  updateRateLimitsAction,
   type AdminState,
+  type ResetLinkState,
 } from "@/app/actions/admin";
 
 const initial: AdminState = {};
@@ -426,5 +430,132 @@ export function PricingForm({
 
       <Submit label="Save pricing" />
     </form>
+  );
+}
+
+/* ----------------------------------------------------------- rate limits ---- */
+
+export function RateLimitForm({
+  proposalMaxPerWindow,
+  proposalWindowMinutes,
+}: {
+  proposalMaxPerWindow: number;
+  proposalWindowMinutes: number;
+}) {
+  const [state, action] = useActionState(updateRateLimitsAction, initial);
+
+  return (
+    <form action={action} className="flex flex-col gap-5">
+      <Feedback state={state} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="proposalMaxPerWindow" className="text-xs">
+            Proposals per brand
+          </Label>
+          <Input
+            id="proposalMaxPerWindow"
+            name="proposalMaxPerWindow"
+            type="number"
+            min={1}
+            max={1000}
+            step={1}
+            required
+            defaultValue={proposalMaxPerWindow}
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="proposalWindowMinutes" className="text-xs">
+            Every (minutes)
+          </Label>
+          <Input
+            id="proposalWindowMinutes"
+            name="proposalWindowMinutes"
+            type="number"
+            min={1}
+            max={10080}
+            step={1}
+            required
+            defaultValue={proposalWindowMinutes}
+          />
+        </div>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        A brand over the limit is refused before any credit moves, so a blocked send costs nothing.
+        Counted on the brand&apos;s own proposals in a rolling window.
+      </p>
+      <div>
+        <Submit label="Save limit" />
+      </div>
+    </form>
+  );
+}
+
+/* -------------------------------------------------------------- accounts ---- */
+
+const initialReset: ResetLinkState = {};
+
+/** Creates a single-use reset link and shows it once, with a copy button. */
+export function ResetLinkButton({ userId }: { userId: string }) {
+  const [state, action] = useActionState(issueResetLinkAction, initialReset);
+  const [copied, setCopied] = useState(false);
+
+  return (
+    <div className="flex flex-col gap-2">
+      <form action={action}>
+        <input type="hidden" name="userId" value={userId} />
+        <Submit label="Reset link" variant="outline" size="sm" icon={<KeyRoundIcon data-icon="inline-start" />} />
+      </form>
+      {state.error && <p className="text-xs text-destructive">{state.error}</p>}
+      {state.link && (
+        <div className="flex flex-col gap-1.5 rounded-xl border border-border bg-muted/40 p-3">
+          <code className="break-all text-xs">{state.link}</code>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                void navigator.clipboard.writeText(state.link!).then(() => setCopied(true));
+              }}
+            >
+              <CopyIcon data-icon="inline-start" />
+              {copied ? "Copied" : "Copy"}
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              Works once, until{" "}
+              {new Date(state.expiresAt!).toLocaleTimeString("en-IN", { timeStyle: "short" })}.
+              Send it only to the address on the account.
+            </span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function SuspendForm({ userId, suspended }: { userId: string; suspended: boolean }) {
+  const [state, action] = useActionState(setSuspendedAction, initial);
+  const [open, setOpen] = useState(false);
+
+  if (state.ok) return <p className="text-xs text-muted-foreground">{state.message}</p>;
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Button type="button" size="sm" variant="outline" onClick={() => setOpen((v) => !v)}>
+        {open ? "Cancel" : suspended ? "Reactivate" : "Suspend"}
+      </Button>
+      {open && (
+        <form action={action} className="flex flex-col gap-2">
+          <input type="hidden" name="userId" value={userId} />
+          <input type="hidden" name="suspend" value={suspended ? "false" : "true"} />
+          <Label htmlFor={`reason-${userId}`} className="text-xs">
+            Reason (goes in the audit log)
+          </Label>
+          <Input id={`reason-${userId}`} name="reason" required minLength={5} maxLength={500} />
+          {state.error && <p className="text-xs text-destructive">{state.error}</p>}
+          <Submit label={suspended ? "Confirm reactivation" : "Confirm suspension"} size="sm" />
+        </form>
+      )}
+    </div>
   );
 }

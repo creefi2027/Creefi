@@ -95,3 +95,31 @@ export async function logoutAction(): Promise<void> {
   await clearSession();
   redirect("/");
 }
+
+export interface ResetState {
+  ok?: boolean;
+  error?: string;
+}
+
+/**
+ * Redeem a support-issued reset link. The token arrives from the page's URL
+ * fragment (never sent to a server log), and only its hash exists in the DB.
+ */
+export async function resetPasswordAction(_prev: ResetState, formData: FormData): Promise<ResetState> {
+  const token = String(formData.get("token") ?? "");
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
+    return { error: "This reset link is not complete. Open the full link you were sent." };
+  }
+  if (password.length < 10) return { error: "Use at least 10 characters." };
+  if (password !== confirm) return { error: "The two passwords do not match." };
+
+  const { res, body } = await post("/auth/reset-password", { token, password });
+  if (!res.ok) return { error: body.error?.message ?? "Could not reset your password." };
+
+  // Any session in this browser predates the reset and is now refused anyway.
+  await clearSession();
+  return { ok: true };
+}

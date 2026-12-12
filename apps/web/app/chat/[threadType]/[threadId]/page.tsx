@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeftIcon, LockIcon, ShieldCheckIcon } from "lucide-react";
+import { ArrowLeftIcon, LockIcon, MailIcon, PhoneIcon, ShieldCheckIcon, AtSignIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PortalShell } from "@/components/layout/PortalShell";
 import { ChatComposer } from "@/components/chat/ChatComposer";
+import { CreatorContactPanel } from "@/components/chat/ContactPanel";
 import { ApiError, apiGet } from "@/lib/apiServer";
 import { getRole } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -18,10 +19,17 @@ interface MessageView {
   senderRole: "brand" | "creator";
 }
 
+type Field = "phone" | "email" | "handle";
+
+type ContactState =
+  | { side: "creator"; share: { revealId: string; sharedFields: Field[] } | null; onFile: Field[] }
+  | { side: "brand"; contact: { phone?: string; email?: string; handle?: string } | null };
+
 interface Thread {
   messages: MessageView[];
   brandName: string;
   creatorName: string;
+  contactState?: ContactState;
 }
 
 const THREAD_TYPES = ["proposal", "contact-request"];
@@ -103,6 +111,18 @@ export default async function ChatPage({
             </CardHeader>
 
             <CardContent className="flex flex-col gap-4">
+              {thread.contactState?.side === "creator" && (
+                <CreatorContactPanel
+                  threadType={params.threadType as "proposal" | "contact-request"}
+                  threadId={params.threadId}
+                  share={thread.contactState.share}
+                  onFile={thread.contactState.onFile}
+                />
+              )}
+              {thread.contactState?.side === "brand" && (
+                <BrandContactCard contact={thread.contactState.contact} />
+              )}
+
               <div className="flex max-h-[55vh] flex-col gap-3 overflow-y-auto rounded-2xl border border-white/90 bg-[#EAF3FF]/60 p-4 shadow-[inset_0_1px_0_#fff]">
                 {thread.messages.length === 0 ? (
                   <p className="py-8 text-center text-sm text-muted-foreground">
@@ -138,5 +158,47 @@ export default async function ChatPage({
         )}
       </div>
     </PortalShell>
+  );
+}
+
+/** What this creator has shared with the caller's brand. Null until they choose to. */
+function BrandContactCard({
+  contact,
+}: {
+  contact: { phone?: string; email?: string; handle?: string } | null;
+}) {
+  if (!contact) {
+    return (
+      <p className="flex items-center gap-2 rounded-2xl border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+        <LockIcon className="size-4 shrink-0 text-primary" aria-hidden />
+        The creator has not shared contact details with you. Only they can choose to.
+      </p>
+    );
+  }
+  const rows = [
+    contact.phone && { icon: PhoneIcon, label: "Phone", value: contact.phone, href: `tel:${contact.phone}` },
+    contact.email && { icon: MailIcon, label: "Email", value: contact.email, href: `mailto:${contact.email}` },
+    contact.handle && { icon: AtSignIcon, label: "Handle", value: contact.handle },
+  ].filter(Boolean) as Array<{ icon: typeof PhoneIcon; label: string; value: string; href?: string }>;
+
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
+      <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">Shared with you by the creator</p>
+      <ul className="flex flex-wrap gap-x-6 gap-y-2">
+        {rows.map(({ icon: Icon, label, value, href }) => (
+          <li key={label} className="flex items-center gap-2 text-sm text-[#0A1838]">
+            <Icon className="size-4 text-emerald-700" aria-hidden />
+            <span className="sr-only">{label}:</span>
+            {href ? (
+              <a href={href} className="font-medium underline-offset-4 hover:underline">
+                {value}
+              </a>
+            ) : (
+              <span className="font-medium">{value}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

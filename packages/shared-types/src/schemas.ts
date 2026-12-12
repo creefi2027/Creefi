@@ -129,14 +129,6 @@ export const socialConnectSchema = z.object({
 
 export const socialDisconnectSchema = z.object({ platform: socialPlatformSchema });
 
-/** Gated fields live on their own route so they can never ride in on a profile PATCH. */
-export const creatorContactUpdateSchema = z
-  .object({
-    phone: z.string().regex(/^\+?[0-9\s-]{7,20}$/, 'invalid phone number').optional(),
-    email: z.string().email().optional(),
-  })
-  .strict();
-
 /* ------------------------------------------------------------ proposals ---- */
 
 export const createProposalSchema = z.object({
@@ -186,6 +178,29 @@ export type CounterofferInput = z.infer<typeof counterofferSchema>;
 
 /* ------------------------------------------------------ contact control ---- */
 
+/**
+ * The creator's own contact details — the values a ContactReveal hands over
+ * (CLAUDE.md Section 2). Written only by the creator, through its own route,
+ * so the general profile PATCH never carries a gated field. `null` clears one.
+ * Phone is Indian mobile or E.164; spaces and dashes are stripped first.
+ */
+export const creatorContactUpdateSchema = z
+  .object({
+    phone: z
+      .union([
+        z
+          .string()
+          .trim()
+          .transform((v) => v.replace(/[\s-]/g, ''))
+          .pipe(z.string().regex(/^(\+91[6-9]\d{9}|[6-9]\d{9}|\+[1-9]\d{7,14})$/, 'enter a 10-digit Indian mobile or a +country number')),
+        z.null(),
+      ])
+      .optional(),
+    email: z.union([z.string().trim().toLowerCase().email().max(254), z.null()]).optional(),
+  })
+  .strict()
+  .refine((v) => v.phone !== undefined || v.email !== undefined, 'send phone or email');
+
 export const shareContactSchema = z.object({
   sharedFields: z
     .array(shareableContactFieldSchema)
@@ -217,6 +232,7 @@ export type CreatorSearchInput = z.infer<typeof creatorSearchSchema>;
 export type CreatorProfileUpdateInput = z.infer<typeof creatorProfileUpdateSchema>;
 export type CreateProposalInput = z.infer<typeof createProposalSchema>;
 export type ShareContactInput = z.infer<typeof shareContactSchema>;
+export type CreatorContactUpdateInput = z.infer<typeof creatorContactUpdateSchema>;
 export type CreateContactRequestInput = z.infer<typeof createContactRequestSchema>;
 export type PostMessageInput = z.infer<typeof postMessageSchema>;
 
@@ -469,3 +485,24 @@ export interface ThreadSummary {
   lastMessage?: { text: string; fromMe: boolean; createdAt: string };
   updatedAt: string;
 }
+
+/* ------------------------------------------------------- admin accounts ---- */
+
+/** Admin account lookup. Search is by sign-in email only — never by contact fields. */
+export const adminAccountSearchSchema = z.object({
+  q: z.string().trim().max(120).optional(),
+  role: z.enum(['brand', 'creator', 'admin']).optional(),
+  page: z.coerce.number().int().min(1).max(500).default(1),
+});
+
+/**
+ * Redeeming a support-issued reset link. The token is 32 random bytes,
+ * base64url — 43 characters. Only its SHA-256 is stored.
+ */
+export const resetPasswordSchema = z.object({
+  token: z.string().regex(/^[A-Za-z0-9_-]{43}$/, 'this reset link is not valid'),
+  password: passwordSchema,
+});
+
+export type AdminAccountSearchInput = z.infer<typeof adminAccountSearchSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;

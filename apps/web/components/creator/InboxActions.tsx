@@ -254,6 +254,7 @@ export function ShareActions({
           className="flex flex-col gap-3 rounded-xl border border-border bg-muted/40 p-4"
         >
           <input type="hidden" name="proposalId" value={proposalId} />
+          <input type="hidden" name="threadType" value={threadType} />
 
           <fieldset className="flex flex-col gap-2">
             <legend className="text-sm font-medium">Choose exactly what to share</legend>

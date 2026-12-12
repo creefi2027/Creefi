@@ -1,6 +1,7 @@
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { PortalShell } from "@/components/layout/PortalShell";
 import { CreatorProfileForm } from "@/components/creator/CreatorProfileForm";
+import { ContactDetailsForm } from "@/components/creator/ContactDetailsForm";
 import { ApiError, apiGet } from "@/lib/apiServer";
 import type { Tier } from "@/lib/creatorsData";
 
@@ -20,6 +21,8 @@ interface OwnProfile {
   autoShareContact: boolean;
   autoShareAllowed: boolean;
   socialAccounts: Array<{ platform: string; handle: string; followerCount: number }>;
+  phone?: string;
+  email?: string;
 }
 
 export default async function CreatorProfilePage() {
@@ -41,6 +44,7 @@ export default async function CreatorProfilePage() {
           <AlertDescription>{error ?? "No profile found for this account."}</AlertDescription>
         </Alert>
       ) : (
+        <div className="flex flex-col gap-6">
         <CreatorProfileForm
           displayName={profile.displayName}
           bio={profile.bio}
@@ -53,6 +57,8 @@ export default async function CreatorProfilePage() {
           autoShareAllowed={profile.autoShareAllowed}
           socialAccounts={profile.socialAccounts}
         />
+        <ContactDetailsForm phone={profile.phone ?? ""} email={profile.email ?? ""} />
+        </div>
       )}
     </PortalShell>
   );

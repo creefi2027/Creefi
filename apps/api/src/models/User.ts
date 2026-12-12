@@ -8,6 +8,10 @@ export interface UserDoc extends Document<Types.ObjectId> {
   phone?: string;
   passwordHash: string;
   isActive: boolean;
+  /** Set by admin suspension; distinguishes a suspended login from a deleted one. */
+  suspendedAt?: Date;
+  /** Tokens issued before this instant are refused by requireAuth. */
+  passwordChangedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -20,6 +24,8 @@ const UserSchema = new Schema<UserDoc>(
     // Never returned by a default query. Login must opt in with .select('+passwordHash').
     passwordHash: { type: String, required: true, select: false },
     isActive: { type: Boolean, default: true },
+    suspendedAt: { type: Date },
+    passwordChangedAt: { type: Date },
   },
   { timestamps: true },
 );

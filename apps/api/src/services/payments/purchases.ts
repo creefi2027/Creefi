@@ -92,7 +92,8 @@ export async function createSubscriptionOrder(
   if (!definition) throw new ValidationError([{ field: 'plan', message: 'unknown plan' }]);
 
   const existing = await Subscription.findOne({ brandId, status: 'active' });
-  if (existing && existing.plan === plan) {
+  // A plan whose month has run out is renewable even before the sweep marks it.
+  if (existing && existing.plan === plan && existing.renewsAt.getTime() > Date.now()) {
     throw new ConflictError('You are already on that plan');
   }
 

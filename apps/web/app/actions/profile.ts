@@ -47,3 +47,26 @@ export async function saveCreatorProfileAction(
     return { error: "Could not save your profile. Please try again." };
   }
 }
+
+/**
+ * Save the creator's private contact details — PATCH /api/profile/contact.
+ *
+ * These are the values a creator later chooses to share, field by field, on a
+ * thread (CLAUDE.md Section 2). An emptied input sends null, which clears it.
+ */
+export async function saveContactDetailsAction(
+  _prev: ProfileState,
+  formData: FormData,
+): Promise<ProfileState> {
+  const phone = String(formData.get("phone") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim();
+
+  try {
+    await apiPatch("/profile/contact", { phone: phone || null, email: email || null });
+    revalidatePath("/creator/profile");
+    return { ok: true };
+  } catch (err) {
+    if (err instanceof ApiError) return { error: err.message };
+    return { error: "Could not save your contact details. Please try again." };
+  }
+}

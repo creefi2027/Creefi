@@ -1,4 +1,7 @@
 import {
+  GaugeIcon,
+  SearchIcon,
+  UsersIcon,
   ClipboardListIcon,
   CoinsIcon,
   ScaleIcon,
@@ -18,6 +21,9 @@ import { lastDays } from "@/lib/dashboard";
 import { StatusBadge } from "@/components/creefi/StatusBadge";
 import { TierBadge } from "@/components/creefi/TierBadge";
 import {
+  RateLimitForm,
+  ResetLinkButton,
+  SuspendForm,
   BoostConfigForm,
   DisputeResolution,
   PricingForm,
@@ -112,19 +118,47 @@ const rupees = (paise: number) =>
 const at = (iso: string) =>
   new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 
-const TABS = ["verification", "ledger", "disputes", "boost", "pricing", "audit"] as const;
+const TABS = ["verification", "ledger", "disputes", "accounts", "boost", "limits", "pricing", "audit"] as const;
+
+interface RateLimits {
+  proposalWindowMinutes: number;
+  proposalMaxPerWindow: number;
+  updatedAt: string | null;
+}
+
+interface Accounts {
+  accounts: Array<{
+    id: string;
+    role: "brand" | "creator" | "admin";
+    email: string;
+    name: string | null;
+    status: "active" | "suspended" | "deleted";
+    createdAt: string;
+  }>;
+  total: number;
+  page: number;
+  limit: number;
+}
+
+const ROLES = ["brand", "creator", "admin"] as const;
 /** Wallet movements that take credits away from a brand's available balance. */
 const OUTFLOW = new Set(["spend", "reserve", "consume"]);
 
 export default async function AdminPage({
   searchParams: searchParamsPromise,
 }: {
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; q?: string; role?: string; page?: string }>;
 }) {
   const searchParams = await searchParamsPromise;
   const tab = TABS.find((t) => t === searchParams.tab) ?? "verification";
   // Each panel degrades on its own; one failing endpoint must not blank the console.
-  const [queue, ledger, disputes, boost, pricing, audit, recon] = await Promise.all([
+  const accountQs = new URLSearchParams();
+  if (searchParams.q) accountQs.set("q", searchParams.q.slice(0, 120));
+  const roleFilter = ROLES.find((r) => r === searchParams.role);
+  if (roleFilter) accountQs.set("role", roleFilter);
+  accountQs.set("page", String(Math.max(1, Number(searchParams.page) || 1)));
+
+  const [queue, ledger, disputes, boost, pricing, audit, recon, limits, accounts] = await Promise.all([
     apiGet<Queue>("/admin/verification-queue").catch(() => null),
     apiGet<Ledger>("/admin/credit-ledger?limit=100").catch(() => null),
     apiGet<Disputes>("/admin/disputes").catch(() => null),
@@ -132,6 +166,11 @@ export default async function AdminPage({
     apiGet<Pricing>("/admin/pricing").catch(() => null),
     apiGet<AuditLog>("/admin/audit-log?limit=25").catch(() => null),
     apiGet<Reconciliation>("/admin/credit-reconciliation").catch(() => null),
+    apiGet<RateLimits>("/admin/rate-limits").catch(() => null),
+    // Sign-in emails are listed only when the accounts tab is actually open.
+    tab === "accounts"
+      ? apiGet<Accounts>(`/admin/accounts?${accountQs}`).catch(() => null)
+      : Promise.resolve(null),
   ]);
 
   // Document names per pending application (keys only; the file opens via a
@@ -281,7 +320,9 @@ export default async function AdminPage({
             <TabsTrigger value="verification" className="min-h-9 rounded-full px-4 data-[state=active]:bg-white data-[state=active]:text-[var(--fy-deep)] data-[state=active]:shadow-sm">Verification</TabsTrigger>
             <TabsTrigger value="ledger" className="min-h-9 rounded-full px-4 data-[state=active]:bg-white data-[state=active]:text-[var(--fy-deep)] data-[state=active]:shadow-sm">Credit ledger</TabsTrigger>
             <TabsTrigger value="disputes" className="min-h-9 rounded-full px-4 data-[state=active]:bg-white data-[state=active]:text-[var(--fy-deep)] data-[state=active]:shadow-sm">Disputes</TabsTrigger>
+            <TabsTrigger value="accounts" className="min-h-9 rounded-full px-4 data-[state=active]:bg-white data-[state=active]:text-[var(--fy-deep)] data-[state=active]:shadow-sm">Accounts</TabsTrigger>
             <TabsTrigger value="boost" className="min-h-9 rounded-full px-4 data-[state=active]:bg-white data-[state=active]:text-[var(--fy-deep)] data-[state=active]:shadow-sm">Boost</TabsTrigger>
+            <TabsTrigger value="limits" className="min-h-9 rounded-full px-4 data-[state=active]:bg-white data-[state=active]:text-[var(--fy-deep)] data-[state=active]:shadow-sm">Limits</TabsTrigger>
             <TabsTrigger value="pricing" className="min-h-9 rounded-full px-4 data-[state=active]:bg-white data-[state=active]:text-[var(--fy-deep)] data-[state=active]:shadow-sm">Pricing</TabsTrigger>
             <TabsTrigger value="audit" className="min-h-9 rounded-full px-4 data-[state=active]:bg-white data-[state=active]:text-[var(--fy-deep)] data-[state=active]:shadow-sm">Audit log</TabsTrigger>
           </TabsList>
@@ -445,6 +486,118 @@ export default async function AdminPage({
             </Card>
           </TabsContent>
 
+          {/* --------------------------------------------------- accounts -- */}
+          <TabsContent value="accounts">
+            <Card className="fy-card border-0">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 font-heading">
+                  <UsersIcon className="size-5 text-primary" aria-hidden />
+                  Accounts
+                </CardTitle>
+                <CardDescription>
+                  Find an account by sign-in email. Issue a single-use reset link after you have
+                  verified the request, or suspend an account for abuse. Creator contact details are
+                  never shown here.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4">
+                <form method="get" className="flex flex-wrap items-end gap-2">
+                  <input type="hidden" name="tab" value="accounts" />
+                  <label className="flex min-w-56 flex-1 flex-col gap-1 text-xs font-medium">
+                    Sign-in email contains
+                    <input
+                      name="q"
+                      defaultValue={searchParams.q ?? ""}
+                      placeholder="name@company.in"
+                      className="h-10 rounded-lg border border-input bg-background px-3 text-sm"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs font-medium">
+                    Role
+                    <select
+                      name="role"
+                      defaultValue={roleFilter ?? ""}
+                      className="h-10 rounded-lg border border-input bg-background px-3 text-sm"
+                    >
+                      <option value="">Any</option>
+                      {ROLES.map((r) => (
+                        <option key={r} value={r}>
+                          {r}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    type="submit"
+                    className="btn-liquid inline-flex h-10 items-center gap-1.5 rounded-lg px-4 text-sm font-semibold"
+                  >
+                    <SearchIcon className="size-4" aria-hidden />
+                    Search
+                  </button>
+                </form>
+
+                {!accounts ? (
+                  <p className="py-8 text-center text-sm text-muted-foreground">
+                    Could not load accounts.
+                  </p>
+                ) : accounts.accounts.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-muted-foreground">No accounts match.</p>
+                ) : (
+                  <>
+                    <p className="text-xs text-muted-foreground">
+                      {formatNumber(accounts.total)} account{accounts.total === 1 ? "" : "s"}
+                    </p>
+                    <ul className="flex flex-col divide-y divide-border">
+                      {accounts.accounts.map((a) => (
+                        <li key={a.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
+                          <div className="flex min-w-0 flex-col gap-1">
+                            <span className="truncate font-semibold">{a.name ?? a.email}</span>
+                            <span className="truncate text-xs text-muted-foreground">{a.email}</span>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <StatusBadge tone="neutral">{a.role}</StatusBadge>
+                              <StatusBadge
+                                tone={a.status === "active" ? "success" : a.status === "suspended" ? "warning" : "neutral"}
+                              >
+                                {a.status}
+                              </StatusBadge>
+                              <span className="text-xs text-muted-foreground">joined {at(a.createdAt)}</span>
+                            </div>
+                          </div>
+                          {a.role !== "admin" && a.status !== "deleted" && (
+                            <div className="flex flex-wrap items-start gap-2">
+                              {a.status === "active" && <ResetLinkButton userId={a.id} />}
+                              <SuspendForm userId={a.id} suspended={a.status === "suspended"} />
+                            </div>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                    {accounts.total > accounts.limit && (
+                      <div className="flex gap-2 text-sm">
+                        {accounts.page > 1 && (
+                          <Link
+                            className="font-semibold text-primary"
+                            href={`/admin?${new URLSearchParams({ ...Object.fromEntries(accountQs), tab: "accounts", page: String(accounts.page - 1) })}#console`}
+                          >
+                            Previous
+                          </Link>
+                        )}
+                        {accounts.page * accounts.limit < accounts.total && (
+                          <Link
+                            className="font-semibold text-primary"
+                            href={`/admin?${new URLSearchParams({ ...Object.fromEntries(accountQs), tab: "accounts", page: String(accounts.page + 1) })}#console`}
+                          >
+                            Next
+                          </Link>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
           {/* ------------------------------------------------------ boost -- */}
           <TabsContent value="boost">
             <Card className="fy-card border-0">
@@ -469,6 +622,33 @@ export default async function AdminPage({
                 ) : (
                   <p className="py-8 text-center text-sm text-muted-foreground">
                     Could not load the boost config.
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* ----------------------------------------------------- limits -- */}
+          <TabsContent value="limits">
+            <Card className="fy-card border-0">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 font-heading">
+                  <GaugeIcon className="size-5 text-primary" aria-hidden />
+                  Proposal send limit
+                </CardTitle>
+                <CardDescription>
+                  Credits deter spam; this limit controls it (Rule 13). Read live on every send.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {limits ? (
+                  <RateLimitForm
+                    proposalMaxPerWindow={limits.proposalMaxPerWindow}
+                    proposalWindowMinutes={limits.proposalWindowMinutes}
+                  />
+                ) : (
+                  <p className="py-8 text-center text-sm text-muted-foreground">
+                    Could not load the limit.
                   </p>
                 )}
               </CardContent>

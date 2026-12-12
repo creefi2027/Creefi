@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { objectIdFrom } from "@/lib/ids";
 import { ApiError, apiPatch, apiPost } from "@/lib/apiServer";
 
@@ -172,4 +173,92 @@ export async function updatePricingAction(
   } catch (err) {
     return toState(err, "Could not save pricing.");
   }
+}
+
+/** Proposal send limit (Section 6.6). Applies from the next send, for every brand. */
+export async function updateRateLimitsAction(
+  _prev: AdminState,
+  formData: FormData,
+): Promise<AdminState> {
+  const max = Number(formData.get("proposalMaxPerWindow"));
+  const minutes = Number(formData.get("proposalWindowMinutes"));
+  if (!Number.isInteger(max) || !Number.isInteger(minutes)) {
+    return { error: "Enter whole numbers for both values." };
+  }
+
+  try {
+    await apiPatch("/admin/rate-limits", {
+      proposalMaxPerWindow: max,
+      proposalWindowMinutes: minutes,
+    });
+    refresh();
+    return { ok: true, message: "Limit saved. It applies from the next proposal any brand sends." };
+  } catch (err) {
+    return toState(err, "Could not save the limit.");
+  }
+}
+
+export interface ResetLinkState extends AdminState {
+  link?: string;
+  expiresAt?: string;
+}
+
+/**
+ * Issue a single-use reset link for a locked-out user. The link is shown once,
+ * to the admin, to hand over through a channel already verified with the user.
+ * It is built on this site's own origin, never one taken from the request body.
+ */
+export async function issueResetLinkAction(
+  _prev: ResetLinkState,
+  formData: FormData,
+): Promise<ResetLinkState> {
+  const userId = objectIdFrom(formData, "userId");
+  if (!userId) return { error: "That account is not valid. Refresh and try again." };
+
+  try {
+    const res = await apiPost<{ token: string; expiresAt: string }>(
+      `/admin/accounts/${userId}/reset-link`,
+      {},
+    );
+    refresh();
+    const origin = await siteOrigin();
+    return {
+      ok: true,
+      link: `${origin}/reset-password#${res.token}`,
+      expiresAt: res.expiresAt,
+    };
+  } catch (err) {
+    return toState(err, "Could not create a reset link.");
+  }
+}
+
+export async function setSuspendedAction(
+  _prev: AdminState,
+  formData: FormData,
+): Promise<AdminState> {
+  const userId = objectIdFrom(formData, "userId");
+  if (!userId) return { error: "That account is not valid. Refresh and try again." };
+  const suspend = formData.get("suspend") === "true";
+  const reason = String(formData.get("reason") ?? "").trim();
+  if (reason.length < 5) return { error: "Give a short reason — it goes in the audit log." };
+
+  try {
+    await apiPost(`/admin/accounts/${userId}/${suspend ? "suspend" : "reactivate"}`, { reason });
+    refresh();
+    return {
+      ok: true,
+      message: suspend ? "Account suspended. Their sessions have ended." : "Account reactivated.",
+    };
+  } catch (err) {
+    return toState(err, "Could not change that account.");
+  }
+}
+
+async function siteOrigin(): Promise<string> {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL;
+  if (configured) return configured.replace(/\/$/, "");
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3300";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return `${proto}://${host}`;
 }

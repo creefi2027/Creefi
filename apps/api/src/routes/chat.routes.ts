@@ -3,7 +3,12 @@ import { postMessageSchema, threadParamsSchema, type ThreadType } from '@creefi/
 import { requireAuth } from '../middleware/auth';
 import { requireRole } from '../middleware/rbac';
 import { validateBody, validateParams } from '../middleware/validate';
-import { listMessages, postMessage, threadHeader } from '../services/messaging';
+import {
+  listMessages,
+  postMessage,
+  threadContactState,
+  threadHeader,
+} from '../services/messaging';
 
 /**
  * Chat — one router for both sides. CLAUDE.md Section 5 specifies the same gate
@@ -30,9 +35,12 @@ chatRouter.get(
     try {
       const { threadType, threadId } = params(req);
       const { messages, parties } = await listMessages(threadType, threadId, req.user!);
-      const header = await threadHeader(parties);
+      const [header, contactState] = await Promise.all([
+        threadHeader(parties),
+        threadContactState(threadType, threadId, parties, req.user!),
+      ]);
 
-      res.json({ messages, ...header });
+      res.json({ messages, ...header, contactState });
     } catch (err) {
       next(err);
     }

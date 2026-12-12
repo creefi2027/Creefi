@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.socialAuthorizeQuerySchema = exports.deleteAccountSchema = exports.changePasswordSchema = exports.brandDirectoryQuerySchema = exports.brandProfileUpdateSchema = exports.GSTIN_PATTERN = exports.proposalListSchema = exports.createEscrowSchema = exports.paymentConfirmSchema = exports.subscriptionCheckoutSchema = exports.purchaseCreditsSchema = exports.postMessageSchema = exports.threadParamsSchema = exports.createContactRequestSchema = exports.shareContactSchema = exports.counterofferSchema = exports.idempotencyKeySchema = exports.proposalIdParamSchema = exports.createProposalSchema = exports.creatorContactUpdateSchema = exports.socialDisconnectSchema = exports.socialConnectSchema = exports.creatorProfileUpdateSchema = exports.creatorSearchSchema = exports.loginSchema = exports.signupSchema = exports.passwordSchema = exports.inboxListSchema = exports.paginationSchema = exports.objectIdSchema = void 0;
+exports.resetPasswordSchema = exports.adminAccountSearchSchema = exports.socialAuthorizeQuerySchema = exports.deleteAccountSchema = exports.changePasswordSchema = exports.brandDirectoryQuerySchema = exports.brandProfileUpdateSchema = exports.GSTIN_PATTERN = exports.proposalListSchema = exports.createEscrowSchema = exports.paymentConfirmSchema = exports.subscriptionCheckoutSchema = exports.purchaseCreditsSchema = exports.postMessageSchema = exports.threadParamsSchema = exports.createContactRequestSchema = exports.shareContactSchema = exports.creatorContactUpdateSchema = exports.counterofferSchema = exports.idempotencyKeySchema = exports.proposalIdParamSchema = exports.createProposalSchema = exports.socialDisconnectSchema = exports.socialConnectSchema = exports.creatorProfileUpdateSchema = exports.creatorSearchSchema = exports.loginSchema = exports.signupSchema = exports.passwordSchema = exports.inboxListSchema = exports.paginationSchema = exports.objectIdSchema = void 0;
 const zod_1 = require("zod");
 const pricing_1 = require("./pricing");
 const enums_1 = require("./enums");
@@ -103,13 +103,6 @@ exports.socialConnectSchema = zod_1.z.object({
     redirectUri: zod_1.z.string().url(),
 });
 exports.socialDisconnectSchema = zod_1.z.object({ platform: enums_1.socialPlatformSchema });
-/** Gated fields live on their own route so they can never ride in on a profile PATCH. */
-exports.creatorContactUpdateSchema = zod_1.z
-    .object({
-    phone: zod_1.z.string().regex(/^\+?[0-9\s-]{7,20}$/, 'invalid phone number').optional(),
-    email: zod_1.z.string().email().optional(),
-})
-    .strict();
 /* ------------------------------------------------------------ proposals ---- */
 exports.createProposalSchema = zod_1.z.object({
     creatorId: exports.objectIdSchema,
@@ -152,6 +145,28 @@ exports.counterofferSchema = zod_1.z
     }
 });
 /* ------------------------------------------------------ contact control ---- */
+/**
+ * The creator's own contact details — the values a ContactReveal hands over
+ * (CLAUDE.md Section 2). Written only by the creator, through its own route,
+ * so the general profile PATCH never carries a gated field. `null` clears one.
+ * Phone is Indian mobile or E.164; spaces and dashes are stripped first.
+ */
+exports.creatorContactUpdateSchema = zod_1.z
+    .object({
+    phone: zod_1.z
+        .union([
+        zod_1.z
+            .string()
+            .trim()
+            .transform((v) => v.replace(/[\s-]/g, ''))
+            .pipe(zod_1.z.string().regex(/^(\+91[6-9]\d{9}|[6-9]\d{9}|\+[1-9]\d{7,14})$/, 'enter a 10-digit Indian mobile or a +country number')),
+        zod_1.z.null(),
+    ])
+        .optional(),
+    email: zod_1.z.union([zod_1.z.string().trim().toLowerCase().email().max(254), zod_1.z.null()]).optional(),
+})
+    .strict()
+    .refine((v) => v.phone !== undefined || v.email !== undefined, 'send phone or email');
 exports.shareContactSchema = zod_1.z.object({
     sharedFields: zod_1.z
         .array(enums_1.shareableContactFieldSchema)
@@ -234,5 +249,20 @@ exports.socialAuthorizeQuerySchema = zod_1.z.object({
     platform: zod_1.z.enum(['instagram', 'youtube']),
     redirectUri: zod_1.z.string().url().max(500),
     state: zod_1.z.string().regex(/^[A-Za-z0-9_-]{16,128}$/),
+});
+/* ------------------------------------------------------- admin accounts ---- */
+/** Admin account lookup. Search is by sign-in email only — never by contact fields. */
+exports.adminAccountSearchSchema = zod_1.z.object({
+    q: zod_1.z.string().trim().max(120).optional(),
+    role: zod_1.z.enum(['brand', 'creator', 'admin']).optional(),
+    page: zod_1.z.coerce.number().int().min(1).max(500).default(1),
+});
+/**
+ * Redeeming a support-issued reset link. The token is 32 random bytes,
+ * base64url — 43 characters. Only its SHA-256 is stored.
+ */
+exports.resetPasswordSchema = zod_1.z.object({
+    token: zod_1.z.string().regex(/^[A-Za-z0-9_-]{43}$/, 'this reset link is not valid'),
+    password: exports.passwordSchema,
 });
 //# sourceMappingURL=schemas.js.map

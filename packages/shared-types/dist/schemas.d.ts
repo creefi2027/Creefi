@@ -175,17 +175,6 @@ export declare const socialDisconnectSchema: z.ZodObject<{
 }, {
     platform: "instagram" | "youtube";
 }>;
-/** Gated fields live on their own route so they can never ride in on a profile PATCH. */
-export declare const creatorContactUpdateSchema: z.ZodObject<{
-    phone: z.ZodOptional<z.ZodString>;
-    email: z.ZodOptional<z.ZodString>;
-}, "strict", z.ZodTypeAny, {
-    phone?: string | undefined;
-    email?: string | undefined;
-}, {
-    phone?: string | undefined;
-    email?: string | undefined;
-}>;
 export declare const createProposalSchema: z.ZodObject<{
     creatorId: z.ZodString;
     briefText: z.ZodString;
@@ -253,6 +242,28 @@ export declare const counterofferSchema: z.ZodEffects<z.ZodObject<{
     barterDescription?: string | undefined;
 }>;
 export type CounterofferInput = z.infer<typeof counterofferSchema>;
+/**
+ * The creator's own contact details — the values a ContactReveal hands over
+ * (CLAUDE.md Section 2). Written only by the creator, through its own route,
+ * so the general profile PATCH never carries a gated field. `null` clears one.
+ * Phone is Indian mobile or E.164; spaces and dashes are stripped first.
+ */
+export declare const creatorContactUpdateSchema: z.ZodEffects<z.ZodObject<{
+    phone: z.ZodOptional<z.ZodUnion<[z.ZodPipeline<z.ZodEffects<z.ZodString, string, string>, z.ZodString>, z.ZodNull]>>;
+    email: z.ZodOptional<z.ZodUnion<[z.ZodString, z.ZodNull]>>;
+}, "strict", z.ZodTypeAny, {
+    phone?: string | null | undefined;
+    email?: string | null | undefined;
+}, {
+    phone?: string | null | undefined;
+    email?: string | null | undefined;
+}>, {
+    phone?: string | null | undefined;
+    email?: string | null | undefined;
+}, {
+    phone?: string | null | undefined;
+    email?: string | null | undefined;
+}>;
 export declare const shareContactSchema: z.ZodObject<{
     sharedFields: z.ZodEffects<z.ZodArray<z.ZodEnum<["phone", "email", "handle"]>, "many">, ("phone" | "email" | "handle")[], ("phone" | "email" | "handle")[]>;
 }, "strip", z.ZodTypeAny, {
@@ -293,6 +304,7 @@ export type CreatorSearchInput = z.infer<typeof creatorSearchSchema>;
 export type CreatorProfileUpdateInput = z.infer<typeof creatorProfileUpdateSchema>;
 export type CreateProposalInput = z.infer<typeof createProposalSchema>;
 export type ShareContactInput = z.infer<typeof shareContactSchema>;
+export type CreatorContactUpdateInput = z.infer<typeof creatorContactUpdateSchema>;
 export type CreateContactRequestInput = z.infer<typeof createContactRequestSchema>;
 export type PostMessageInput = z.infer<typeof postMessageSchema>;
 /**
@@ -599,4 +611,34 @@ export interface ThreadSummary {
     };
     updatedAt: string;
 }
+/** Admin account lookup. Search is by sign-in email only — never by contact fields. */
+export declare const adminAccountSearchSchema: z.ZodObject<{
+    q: z.ZodOptional<z.ZodString>;
+    role: z.ZodOptional<z.ZodEnum<["brand", "creator", "admin"]>>;
+    page: z.ZodDefault<z.ZodNumber>;
+}, "strip", z.ZodTypeAny, {
+    page: number;
+    role?: "brand" | "creator" | "admin" | undefined;
+    q?: string | undefined;
+}, {
+    page?: number | undefined;
+    role?: "brand" | "creator" | "admin" | undefined;
+    q?: string | undefined;
+}>;
+/**
+ * Redeeming a support-issued reset link. The token is 32 random bytes,
+ * base64url — 43 characters. Only its SHA-256 is stored.
+ */
+export declare const resetPasswordSchema: z.ZodObject<{
+    token: z.ZodString;
+    password: z.ZodString;
+}, "strip", z.ZodTypeAny, {
+    password: string;
+    token: string;
+}, {
+    password: string;
+    token: string;
+}>;
+export type AdminAccountSearchInput = z.infer<typeof adminAccountSearchSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 //# sourceMappingURL=schemas.d.ts.map

@@ -1,9 +1,11 @@
-import type { ThreadType } from '@creefi/shared-types';
+import type { PublicCreator, ShareableContactField, ThreadType } from '@creefi/shared-types';
 import { NotFoundError } from '../lib/errors';
 import { BrandProfile } from '../models/BrandProfile';
+import { ContactReveal } from '../models/ContactReveal';
 import { CreatorProfile } from '../models/CreatorProfile';
 import { Message } from '../models/Message';
 import { assertCanChat, type ThreadParties } from './threadGate';
+import { resolveContactFor } from './contactVisibility';
 
 export interface ChatUser {
   id: string;
@@ -90,4 +92,55 @@ export async function threadHeader(parties: ThreadParties): Promise<{
 
   if (!brand || !creator) throw new NotFoundError('Conversation participants not found');
   return { brandName: brand.companyName, creatorName: creator.displayName };
+}
+
+/**
+ * What each party may know about contact on this thread.
+ *
+ * Creator: this thread's grant (if live) and which details they have on file,
+ * so the share panel can offer only what exists. Their own values are not
+ * echoed here — the profile page is where a creator reads those.
+ *
+ * Brand: the contact released to them, resolved by the one sanctioned path
+ * (resolveContactFor, Section 2 / ADR-0004). Null unless a granted reveal
+ * exists for this exact pair.
+ */
+export type ThreadContactState =
+  | {
+      side: 'creator';
+      share: { revealId: string; sharedFields: ShareableContactField[] } | null;
+      onFile: ShareableContactField[];
+    }
+  | { side: 'brand'; contact: PublicCreator['contact'] };
+
+export async function threadContactState(
+  threadType: ThreadType,
+  threadId: string,
+  parties: ThreadParties,
+  user: ChatUser,
+): Promise<ThreadContactState> {
+  if (user.role === 'brand') {
+    return { side: 'brand', contact: await resolveContactFor(parties.creatorId, user) };
+  }
+
+  const [reveal, profile] = await Promise.all([
+    ContactReveal.findOne({ ...threadFilter(threadType, threadId), status: 'granted' }).select(
+      'sharedFields',
+    ),
+    CreatorProfile.findById(parties.creatorId).select('+phone +email +socialAccounts.handle'),
+  ]);
+
+  const onFile: ShareableContactField[] = [];
+  if (profile?.phone) onFile.push('phone');
+  if (profile?.email) onFile.push('email');
+  if (profile?.socialAccounts?.[0]?.handle) onFile.push('handle');
+
+  return {
+    side: 'creator',
+    share:
+      reveal && reveal.sharedFields.length > 0
+        ? { revealId: reveal.id, sharedFields: reveal.sharedFields as ShareableContactField[] }
+        : null,
+    onFile,
+  };
 }

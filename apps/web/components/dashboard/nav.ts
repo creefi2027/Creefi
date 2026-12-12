@@ -1,5 +1,7 @@
 import {
   BadgeCheckIcon,
+  GaugeIcon,
+  UsersIcon,
   Building2Icon,
   MessagesSquareIcon,
   SettingsIcon,
@@ -99,12 +101,14 @@ export const NAV: Record<PortalRole, NavGroup[]> = {
         { label: "Verification", href: "/admin?tab=verification#console", icon: BadgeCheckIcon, tab: "verification" },
         { label: "Credit ledger", href: "/admin?tab=ledger#console", icon: WalletIcon, tab: "ledger" },
         { label: "Disputes", href: "/admin?tab=disputes#console", icon: ScaleIcon, tab: "disputes" },
+        { label: "Accounts", href: "/admin?tab=accounts#console", icon: UsersIcon, tab: "accounts" },
       ],
     },
     {
       label: "General",
       items: [
         { label: "Boost weights", href: "/admin?tab=boost#console", icon: SlidersHorizontalIcon, tab: "boost" },
+        { label: "Send limits", href: "/admin?tab=limits#console", icon: GaugeIcon, tab: "limits" },
         { label: "Pricing", href: "/admin?tab=pricing#console", icon: ReceiptTextIcon, tab: "pricing" },
         { label: "Audit log", href: "/admin?tab=audit#console", icon: ScrollTextIcon, tab: "audit" },
       ],
