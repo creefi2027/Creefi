@@ -1,0 +1,49 @@
+# Render blueprint: the Express API (apps/api). The website is on Vercel.
+# Render → New → Blueprint → pick this repo. Values marked `sync: false` are
+# asked for in the Render dashboard and never live in git.
+services:
+  - type: web
+    name: creefi-api
+    runtime: node
+    region: singapore          # closest Render region to India and to Atlas
+    plan: free                 # sleeps after 15 idle minutes; move to starter before launch
+    buildCommand: npm ci && npm run build -w packages/shared-types && npm run build -w apps/api
+    startCommand: node apps/api/dist/server.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: staging         # production only after live Razorpay keys and the launch checklist
+      - key: MONGODB_URI
+        sync: false            # Atlas: mongodb+srv://<user>:<password>@<cluster-host>/creefi?retryWrites=true&w=majority&appName=creefi
+      - key: JWT_SECRET
+        generateValue: true    # Render generates a random secret
+      - key: CORS_ORIGINS
+        value: https://creefi.vercel.app
+      - key: NEXT_PUBLIC_API_URL
+        sync: false            # this service's own URL, e.g. https://creefi-api.onrender.com
+      - key: RAZORPAY_KEY_ID
+        sync: false            # rzp_test_... until launch
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: INSTAGRAM_CLIENT_ID
+        sync: false
+      - key: INSTAGRAM_CLIENT_SECRET
+        sync: false
+      - key: YOUTUBE_DATA_API_KEY
+        sync: false
+      # Launch rules (founder decisions 2026-12-11, docs/DECISIONS.md)
+      - key: FEATURE_PROTECTED_CREDITS
+        value: "true"
+      - key: FEATURE_AUTO_SHARE
+        value: "false"
+      - key: FEATURE_ESCROW
+        value: "false"
+      - key: FEATURE_CREATOR_OUTREACH
+        value: "true"
+      - key: PROPOSAL_RESPONSE_WINDOW_HOURS
+        value: "72"
