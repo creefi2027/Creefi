@@ -9,6 +9,7 @@ import {
   MailIcon,
   MapPinIcon,
   TrendingUpIcon,
+  StoreIcon,
 } from "lucide-react";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { Footer } from "@/components/layout/Footer";
@@ -17,6 +18,8 @@ import { PageHero } from "@/components/brand/PageHero";
 import { SectionHeading } from "@/components/brand/SectionHeading";
 import { NetworkBackdrop } from "@/components/brand/NetworkBackdrop";
 import { Reveal } from "@/components/brand/Reveal";
+import { PHOTOS } from "@/lib/photos";
+import { PhotoFrame } from "@/components/brand/PhotoFrame";
 import { COMPANY, CONTACT } from "@/lib/companyInfo";
 import { cn } from "@/lib/utils";
 
@@ -70,11 +73,23 @@ export default function AboutPage() {
 
         {/* Story */}
         <section className="bg-mist py-16 sm:py-20">
-          <div className="mx-auto w-full max-w-3xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <SectionHeading eyebrow="Our story" title="Why we built it" />
 
+            <div className="mt-10 grid items-stretch gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-8">
+            <Reveal>
+              <PhotoFrame
+                photo={PHOTOS.aboutShopkeeper}
+                sizes="(min-width: 1024px) 520px, 92vw"
+                className="aspect-[4/3] h-full min-h-[320px] lg:aspect-auto"
+                chips={[
+                  { icon: MapPinIcon, label: "Tier-2 & Tier-3 India", sub: "The businesses agencies skip", at: "top-left" },
+                  { icon: StoreIcon, label: "Local budgets, local creators", at: "bottom-right", tone: "navy" },
+                ]}
+              />
+            </Reveal>
             <Reveal delay={0.06}>
-              <div className="glass mt-10 flex flex-col gap-5 rounded-3xl p-6 text-base leading-relaxed text-[#33476E] sm:p-10">
+              <div className="glass flex h-full flex-col justify-center gap-5 rounded-3xl p-6 text-base leading-relaxed text-[#33476E] sm:p-10">
                 <p>
                   A restaurant in Howrah looking for a food creator with four thousand engaged local
                   followers has two options today: pay an agency retainer priced for a national
@@ -95,6 +110,7 @@ export default function AboutPage() {
                 </p>
               </div>
             </Reveal>
+            </div>
           </div>
         </section>
 

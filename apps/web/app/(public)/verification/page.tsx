@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { BadgeCheckIcon, FileCheckIcon, SearchCheckIcon, TrendingUpIcon } from "lucide-react";
+import { BadgeCheckIcon, FileCheckIcon, LockIcon, SearchCheckIcon, TrendingUpIcon } from "lucide-react";
 import {
   Accordion,
   AccordionContent,
@@ -13,6 +13,8 @@ import { PageHero } from "@/components/brand/PageHero";
 import { SectionHeading } from "@/components/brand/SectionHeading";
 import { NetworkBackdrop } from "@/components/brand/NetworkBackdrop";
 import { Reveal } from "@/components/brand/Reveal";
+import { PHOTOS } from "@/lib/photos";
+import { PhotoFrame } from "@/components/brand/PhotoFrame";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -140,19 +142,28 @@ export default function VerificationPage() {
           <span className="orb orb-cyan -right-24 top-10 size-[22rem]" aria-hidden />
           <span className="orb orb-blue -left-24 bottom-6 size-[20rem]" style={{ animationDelay: "-6s" }} aria-hidden />
 
-          <div className="relative z-[2] mx-auto grid w-full max-w-5xl items-center gap-12 px-4 sm:px-6 md:grid-cols-[auto_minmax(0,1fr)] lg:gap-16 lg:px-8">
-            {/* decorative emblem built from the node motif */}
-            <div aria-hidden className="relative mx-auto grid size-44 place-items-center sm:size-52">
+          <div className="relative z-[2] mx-auto grid w-full max-w-5xl items-center gap-12 px-4 sm:px-6 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)] lg:gap-16 lg:px-8">
+            {/* photo, with the node-motif emblem overlapping its corner */}
+            <div className="relative mx-auto w-full max-w-[340px] pb-10 pr-8 sm:max-w-[380px]">
+            <PhotoFrame
+              photo={PHOTOS.verifyRinglight}
+              sizes="(min-width: 768px) 360px, 80vw"
+              className="aspect-[4/5] border border-white/15"
+              imgClassName="scale-[1.02]"
+              chips={[{ icon: LockIcon, label: "Documents stay private", sub: "Every review is logged", at: "top-left" }]}
+            />
+            <div aria-hidden className="absolute -bottom-2 -right-4 grid size-36 place-items-center sm:size-40">
               <span className="anim-pulse-ring absolute inset-8 rounded-full border border-[#5BE8FF]/70" />
               <span
                 className="anim-pulse-ring absolute inset-8 rounded-full border border-[#5BE8FF]/50"
                 style={{ animationDelay: "1.6s" }}
               />
-              <span className="glass anim-float-slow grid size-36 place-items-center rounded-full sm:size-44">
-                <span className="bg-brand-gradient grid size-24 place-items-center rounded-full shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_18px_40px_-16px_rgba(1,207,240,0.7)] sm:size-28">
-                  <BadgeCheckIcon className="size-12 text-white sm:size-14" strokeWidth={1.6} />
+              <span className="glass anim-float-slow grid size-28 place-items-center rounded-full sm:size-32">
+                <span className="bg-brand-gradient grid size-20 place-items-center rounded-full shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_18px_40px_-16px_rgba(1,207,240,0.7)] sm:size-24">
+                  <BadgeCheckIcon className="size-10 text-white sm:size-12" strokeWidth={1.6} />
                 </span>
               </span>
+            </div>
             </div>
 
             <Reveal delay={0.06}>

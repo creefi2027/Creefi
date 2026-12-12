@@ -10,11 +10,14 @@ import {
   ShieldCheckIcon,
   SparklesIcon,
   type LucideIcon,
+  CircleCheckIcon,
 } from "lucide-react";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { Footer } from "@/components/layout/Footer";
 import { PageHero } from "@/components/brand/PageHero";
 import { SectionHeading } from "@/components/brand/SectionHeading";
+import { PHOTOS } from "@/lib/photos";
+import { PhotoFrame } from "@/components/brand/PhotoFrame";
 import { NetworkBackdrop } from "@/components/brand/NetworkBackdrop";
 import { ConnectorScene } from "@/components/brand/ConnectorScene";
 import { Reveal } from "@/components/brand/Reveal";
@@ -191,7 +194,30 @@ export default async function HowItWorksPage() {
         {/* Brand journey */}
         <section className="bg-mist overflow-x-clip py-16 sm:py-20">
           <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
-            <SectionHeading eyebrow="For brands" title="If you are a brand" />
+            <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
+              <SectionHeading
+                align="left"
+                eyebrow="For brands"
+                title="If you are a brand"
+                lead="From a search to a private chat. The creator's contact reaches you only if they choose to share it."
+              />
+              <Reveal delay={0.06}>
+                <PhotoFrame
+                  photo={PHOTOS.howBrandStall}
+                  sizes="(min-width: 1024px) 540px, 92vw"
+                  className="aspect-[16/10]"
+                  chips={[
+                    { icon: SearchIcon, label: "Search by tier, niche, city", at: "top-left" },
+                    {
+                      icon: CoinsIcon,
+                      label: flags.protectedCredits ? "Pay only on a yes" : "1 credit per proposal",
+                      at: "bottom-right",
+                      tone: "navy",
+                    },
+                  ]}
+                />
+              </Reveal>
+            </div>
             <Timeline steps={brandSteps(flags)} label="Steps for brands" />
           </div>
         </section>
@@ -240,7 +266,25 @@ export default async function HowItWorksPage() {
         {/* Creator journey */}
         <section className="bg-ice overflow-x-clip py-16 sm:py-20">
           <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
-            <SectionHeading eyebrow="For creators" title="If you are a creator" />
+            <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
+              <Reveal delay={0.06} className="lg:order-first">
+                <PhotoFrame
+                  photo={PHOTOS.howCreatorStreet}
+                  sizes="(min-width: 1024px) 540px, 92vw"
+                  className="aspect-[16/10]"
+                  chips={[
+                    { icon: LockIcon, label: "Contact stays private", sub: "Until you share it", at: "bottom-left" },
+                    { icon: CircleCheckIcon, label: "Free to join and reply", at: "top-right", tone: "navy" },
+                  ]}
+                />
+              </Reveal>
+              <SectionHeading
+                align="left"
+                eyebrow="For creators"
+                title="If you are a creator"
+                lead="Free to join, free to reply. Brands see your work and your audience, never your number."
+              />
+            </div>
             <Timeline
               steps={CREATOR_STEPS.map((step) =>
                 step.title === "Reply on your terms" && !flags.creatorOutreach

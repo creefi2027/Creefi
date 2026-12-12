@@ -1551,3 +1551,34 @@
   .ha-dot { animation: ha-dot 1.2s ease-in-out infinite; animation-delay: var(--delay, 0s); }
 }
 .ha-drop { transform: translate(-50%, 115%); }
+
+/* ---------------------------------------------------------------- photos (v9)
+   Real photography under the glass layer: PhotoFrame and the category tiles. */
+.pf-shade {
+  background:
+    linear-gradient(180deg, rgba(6, 22, 63, 0.18) 0%, transparent 30%, transparent 62%, rgba(6, 22, 63, 0.42) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+.pf-sheen {
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.16) 50%, transparent 65%);
+  background-size: 250% 100%;
+  background-position: 120% 0;
+  mix-blend-mode: screen;
+}
+.cat-photo { box-shadow: 0 1px 0 rgba(1, 42, 166, 0.06), 0 22px 44px -30px rgba(6, 22, 63, 0.55); }
+.cat-photo:focus-visible { outline: 3px solid #01cff0; outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .pf-chip { animation: pf-bob 6.5s ease-in-out infinite; }
+  .pf-sheen { animation: pf-sweep 9s ease-in-out infinite; }
+}
+@keyframes pf-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+@keyframes pf-sweep {
+  0%, 55% { background-position: 120% 0; }
+  85%, 100% { background-position: -20% 0; }
+}

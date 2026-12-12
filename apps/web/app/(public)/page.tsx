@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRightIcon,
@@ -44,6 +45,8 @@ import { GlassChannel } from "@/components/brand/GlassChannel";
 import { NetworkBackdrop } from "@/components/brand/NetworkBackdrop";
 import { Reveal } from "@/components/brand/Reveal";
 import { SectionHeading } from "@/components/brand/SectionHeading";
+import { CATEGORY_PHOTOS, PHOTOS } from "@/lib/photos";
+import { PhotoFrame } from "@/components/brand/PhotoFrame";
 import { ConnectBeams } from "@/components/magic/ConnectBeams";
 import { ContactIllo, NicheIllo, TierIllo } from "@/components/home/TermsIllos";
 import { Marquee } from "@/components/magic/Marquee";
@@ -323,23 +326,42 @@ export default async function HomePage() {
               </Link>
             </div>
 
-            <ul className="mt-12 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
+            <ul className="mt-12 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
               {Object.entries(CATEGORY_LABELS).map(([slug, label], i) => {
                 const Icon = CATEGORY_ICONS[slug] ?? SparklesIcon;
+                const photo = CATEGORY_PHOTOS[slug];
                 return (
                   <Reveal as="li" key={slug} delay={Math.min(i * 0.03, 0.3)}>
                     <Link
                       href={`/directory?category=${slug}`}
-                      className={`group flex h-full items-center gap-4 rounded-2xl border border-[#E4E8EF] bg-white p-4 sm:p-5 ${cardHover}`}
+                      className="cat-photo group relative block aspect-[4/5] overflow-hidden rounded-2xl bg-[#0A1838] sm:aspect-[5/4]"
                     >
-                      <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#EEF4FF] text-[#005BD6] transition-colors group-hover:bg-[#005BD6] group-hover:text-white">
-                        <Icon className="size-5" aria-hidden />
-                      </span>
-                      <span className="flex-1 text-sm font-semibold text-[#0A1838] sm:text-[15px]">{label}</span>
-                      <ArrowUpRightIcon
-                        className="hidden size-4 text-[#8595B3] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#005BD6] sm:block"
+                      {photo && (
+                        <Image
+                          src={photo.src}
+                          alt=""
+                          fill
+                          sizes="(min-width: 1024px) 300px, (min-width: 768px) 33vw, 50vw"
+                          className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06] motion-reduce:transition-none"
+                          style={{ objectPosition: photo.focus ?? "50% 50%" }}
+                        />
+                      )}
+                      <span
                         aria-hidden
+                        className="absolute inset-0 bg-gradient-to-t from-[#06163F]/90 via-[#06163F]/25 to-transparent"
                       />
+                      <span
+                        aria-hidden
+                        className="absolute right-3 top-3 grid size-9 place-items-center rounded-full border border-white/40 bg-white/20 text-white backdrop-blur-md transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                      >
+                        <ArrowUpRightIcon className="size-4" />
+                      </span>
+                      <span className="absolute inset-x-3 bottom-3 flex items-center gap-2.5 rounded-xl border border-white/25 bg-white/15 p-2 pr-3 text-white backdrop-blur-md">
+                        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white text-[#005BD6]">
+                          <Icon className="size-4" aria-hidden />
+                        </span>
+                        <span className="text-[13px] font-semibold leading-tight sm:text-sm">{label}</span>
+                      </span>
                     </Link>
                   </Reveal>
                 );
@@ -700,6 +722,25 @@ export default async function HomePage() {
             <Reveal>
               <div className="bg-hero relative isolate flex h-full flex-col gap-5 overflow-hidden rounded-[2rem] p-8 sm:p-10">
                 <HeroOrbit className="-right-40 -top-40 size-[420px] opacity-60" />
+                <PhotoFrame
+                  photo={PHOTOS.brandMerchant}
+                  sizes="(min-width: 1024px) 560px, 92vw"
+                  className="relative z-[2] aspect-[16/9] border border-white/15"
+                  chips={[
+                    {
+                      icon: MessagesSquareIcon,
+                      label: "Brief sent",
+                      sub: flags.protectedCredits ? "1 credit reserved" : "1 credit",
+                      at: "top-left",
+                    },
+                    {
+                      icon: CircleCheckIcon,
+                      label: flags.protectedCredits ? "Charged only on a yes" : "No cut of the deal",
+                      at: "bottom-right",
+                      tone: "navy",
+                    },
+                  ]}
+                />
                 <span className="chip-glass relative z-[2] w-fit">For brands</span>
                 <h2 className="relative z-[2] text-3xl font-semibold tracking-[-0.03em] text-white">
                   Reach creators your audience already trusts
@@ -721,6 +762,15 @@ export default async function HomePage() {
             </Reveal>
             <Reveal delay={0.08}>
               <div className="bg-tint relative flex h-full flex-col gap-5 overflow-hidden rounded-[2rem] border border-[#DBE6FB] p-8 sm:p-10">
+                <PhotoFrame
+                  photo={PHOTOS.creatorRinglight}
+                  sizes="(min-width: 1024px) 560px, 92vw"
+                  className="aspect-[16/9] border border-[#DBE6FB]"
+                  chips={[
+                    { icon: LockIcon, label: "Phone · Email · Handle", sub: "Private until you share", at: "bottom-left" },
+                    { icon: UserRoundCheckIcon, label: "Replying is free", at: "top-right", tone: "navy" },
+                  ]}
+                />
                 <span className="chip-glass w-fit">For creators</span>
                 <h2 className="text-3xl font-semibold tracking-[-0.03em] text-[#0A1838]">Free to join. You decide what you share.</h2>
                 <p className="max-w-md text-[#4A5B7D]">

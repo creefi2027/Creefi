@@ -255,3 +255,12 @@ The founder asked for each inner page's hero art to fit that page's content, ins
   checked at 1440.
 - **Untested paths:** real Instagram/YouTube OAuth exchange (needs live apps, C06); KYC upload through a real
   browser file picker (covered by API tests and server action only).
+
+## Session log — 2026-12-12 (real photography)
+- 18 Pexels photos (Pexels License: free commercial use, no attribution) in `apps/web/public/photos`,
+  registered with alt text, focal point and source URL in `apps/web/lib/photos.ts` (the licence record).
+- Home: category tiles are photo cards; the brand/creator CTA cards carry photos. About, How it works and
+  Verification use `components/brand/PhotoFrame.tsx` — photo + floating glass chips + light sweep (reduced-motion safe).
+- Rule: chips describe how Creefi works, never the person pictured; no stock face gets a name, quote or badge.
+- Images served via next/image as AVIF/WebP (`next.config.mjs` formats). Unsplash was not used: its download
+  endpoint is bot-gated. Verified: tsc, eslint, next build; screenshots at 1440 and 390.
